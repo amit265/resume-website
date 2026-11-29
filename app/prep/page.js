@@ -19,13 +19,17 @@ import {
   Copy,
   Check,
   Bell,
-  RotateCcw,
+  HelpCircle,
+  Calendar,
+  AlertTriangle,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import { SiteNav } from "../../components/site-nav";
 import { Card } from "../../components/ui/card";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
-import { PREP_CURRICULUM } from "../../lib/prep-data";
+import { PREP_CURRICULUM, PREP_START_DATE } from "../../lib/prep-data";
 
 const COLD_DM_TEMPLATE = `Subject: Shipped React Native Engineer (240K+ users) | Available immediately
 
@@ -61,24 +65,31 @@ export default function PrepDashboard() {
   const [copiedDM, setCopiedDM] = useState(false);
   const [copiedPitch, setCopiedPitch] = useState(false);
   const [showNotifyModal, setShowNotifyModal] = useState(false);
+  const [expandedQuestion, setExpandedQuestion] = useState(0);
 
-  // Load persisted state from localStorage
+  // Auto-detect today's date and match to curriculum
   useEffect(() => {
     try {
+      const todayISO = new Date().toISOString().split("T")[0];
+      const foundDay = PREP_CURRICULUM.find((d) => d.date === todayISO);
+
+      const savedDay = localStorage.getItem("amit_prep_active_day");
+      if (savedDay) {
+        setActiveDay(Number(savedDay));
+      } else if (foundDay) {
+        setActiveDay(foundDay.day);
+      }
+
       const savedTasks = localStorage.getItem("amit_prep_tasks");
       if (savedTasks) setCheckedTasks(JSON.parse(savedTasks));
 
       const savedNotes = localStorage.getItem("amit_prep_notes");
       if (savedNotes) setNotes(JSON.parse(savedNotes));
-
-      const savedDay = localStorage.getItem("amit_prep_active_day");
-      if (savedDay) setActiveDay(Number(savedDay));
     } catch (e) {
       console.error("Failed to load prep state", e);
     }
   }, []);
 
-  // Save on state change
   const toggleTask = (taskId) => {
     setCheckedTasks((prev) => {
       const next = { ...prev, [taskId]: !prev[taskId] };
@@ -125,18 +136,17 @@ export default function PrepDashboard() {
   const currentDayData =
     PREP_CURRICULUM.find((d) => d.day === activeDay) || PREP_CURRICULUM[0];
 
+  const todayISO = new Date().toISOString().split("T")[0];
+  const isCurrentToday = currentDayData.date === todayISO;
+
   const dayTaskKeys = {
     dsa: `day-${activeDay}-dsa`,
+    interview: `day-${activeDay}-interview`,
     rn: `day-${activeDay}-rn`,
     apps: `day-${activeDay}-apps`,
     dms: `day-${activeDay}-dms`,
-    pitch: `day-${activeDay}-pitch`,
     ai: `day-${activeDay}-ai`,
   };
-
-  const dayCompletedCount = Object.keys(dayTaskKeys).filter(
-    (k) => checkedTasks[dayTaskKeys[k]]
-  ).length;
 
   return (
     <div className="min-h-screen bg-background text-primary selection:bg-accent/30 pb-24">
@@ -146,18 +156,22 @@ export default function PrepDashboard() {
       <header className="pt-32 pb-8 px-6 max-w-7xl mx-auto border-b border-border">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div>
-            <div className="flex items-center gap-3 mb-3">
+            <div className="flex flex-wrap items-center gap-3 mb-3">
               <Badge variant="outline" className="bg-accent/10 border-accent/30 text-accent font-mono">
                 <Flame className="w-3.5 h-3.5 mr-1 inline fill-accent" />
                 30-Day Sprint to Job Offer
               </Badge>
-              <span className="text-secondary text-sm">Target: Dec 30, 2026</span>
+              <Badge variant="outline" className="bg-surface border-border font-mono text-secondary">
+                <Calendar className="w-3.5 h-3.5 mr-1 inline" />
+                Starts Tomorrow: Mon, Nov 30, 2026
+              </Badge>
+              <span className="text-secondary text-sm">Target Offer by: Dec 29, 2026</span>
             </div>
             <h1 className="text-3xl md:text-5xl font-bold tracking-tight">
               Mission Control <span className="text-accent">Prep Dashboard</span>
             </h1>
             <p className="text-secondary text-base mt-2 max-w-2xl">
-              Strict 8.5-hour daily accountability engine. Code, build, apply, and pitch every single day until you sign an offer.
+              Strict daily accountability engine. Core JS/DSA, live interview flashcard drills, machine coding, outbound applications, and bedtime AI reading.
             </p>
           </div>
 
@@ -216,40 +230,48 @@ export default function PrepDashboard() {
         {/* Left Column: 30-Day Selector Strip (lg:col-span-4) */}
         <div className="lg:col-span-4 flex flex-col gap-6">
           
-          {/* Day Grid Picker */}
+          {/* Day Grid Picker with Real Calendar Dates */}
           <Card className="p-6 bg-surface/50 border-border">
             <div className="flex justify-between items-center mb-4">
               <h3 className="font-bold text-base flex items-center gap-2">
-                <Clock className="w-4 h-4 text-accent" /> Select Day
+                <Calendar className="w-4 h-4 text-accent" /> Calendar Timeline
               </h3>
               <span className="text-xs font-mono text-secondary">
                 Day {activeDay} of 30
               </span>
             </div>
 
-            <div className="grid grid-cols-6 gap-2">
+            <div className="grid grid-cols-5 gap-2">
               {PREP_CURRICULUM.map((dayItem) => {
                 const isSelected = dayItem.day === activeDay;
+                const isDayToday = dayItem.date === todayISO;
                 const dsaDone = checkedTasks[`day-${dayItem.day}-dsa`];
+                const intDone = checkedTasks[`day-${dayItem.day}-interview`];
                 const rnDone = checkedTasks[`day-${dayItem.day}-rn`];
                 const appsDone = checkedTasks[`day-${dayItem.day}-apps`];
-                const isFullyDone = dsaDone && rnDone && appsDone;
+                const isFullyDone = dsaDone && intDone && rnDone && appsDone;
 
                 return (
                   <button
                     key={dayItem.day}
                     onClick={() => handleDaySelect(dayItem.day)}
-                    className={`h-11 rounded-xl font-mono text-xs font-bold transition-all relative flex flex-col items-center justify-center border cursor-pointer ${
+                    className={`h-14 rounded-xl font-mono text-xs font-bold transition-all relative flex flex-col items-center justify-center border cursor-pointer ${
                       isSelected
                         ? "bg-accent text-white border-accent shadow-md scale-105 z-10"
+                        : isDayToday
+                        ? "bg-accent/15 border-accent text-accent ring-1 ring-accent"
                         : isFullyDone
                         ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30 hover:border-emerald-500"
                         : "bg-surface border-border text-secondary hover:text-primary hover:border-border/80"
                     }`}
                   >
-                    <span>D{dayItem.day}</span>
+                    <span className="text-[11px]">D{dayItem.day}</span>
+                    <span className="text-[9px] font-normal opacity-80">{dayItem.formattedDate.split(", ")[1]}</span>
+                    {isDayToday && !isSelected && (
+                      <span className="text-[8px] uppercase tracking-tighter text-accent font-bold mt-0.5">TODAY</span>
+                    )}
                     {isFullyDone && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 absolute bottom-1" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 absolute top-1 right-1" />
                     )}
                   </button>
                 );
@@ -257,7 +279,7 @@ export default function PrepDashboard() {
             </div>
           </Card>
 
-          {/* Daily Schedule Card */}
+          {/* Daily Schedule Card with Interview Practice */}
           <Card className="p-6 bg-surface/50 border-border">
             <h3 className="font-bold text-base mb-4 flex items-center gap-2">
               <Clock className="w-4 h-4 text-accent" /> Daily Time Blocks
@@ -265,11 +287,23 @@ export default function PrepDashboard() {
             <div className="space-y-3 text-xs">
               <div className="p-3 rounded-xl bg-surface border border-border/70">
                 <div className="flex justify-between text-accent font-mono font-bold mb-1">
-                  <span>09:00 AM – 12:30 PM</span>
-                  <span>3.5 hrs</span>
+                  <span>09:00 AM – 11:30 AM</span>
+                  <span>2.5 hrs</span>
                 </div>
-                <p className="text-primary font-semibold">JS Runtime &amp; Practical DSA</p>
-                <p className="text-secondary mt-0.5">Solve 2–3 algorithmic problems without notes.</p>
+                <p className="text-primary font-semibold">Core JS Runtime &amp; Practical DSA</p>
+                <p className="text-secondary mt-0.5">Solve 2 algorithmic problems from scratch.</p>
+              </div>
+
+              {/* Dedicated Interview Practice Slot */}
+              <div className="p-3 rounded-xl bg-accent/5 border border-accent/30">
+                <div className="flex justify-between text-accent font-mono font-bold mb-1">
+                  <span>11:30 AM – 12:30 PM</span>
+                  <span>1.0 hr</span>
+                </div>
+                <p className="text-primary font-semibold flex items-center gap-1.5">
+                  <MessageSquare className="w-3.5 h-3.5 text-accent" /> Live Interview Practice &amp; Questions
+                </p>
+                <p className="text-secondary mt-0.5">Rehearse today's 3 mock questions and verbal story out loud.</p>
               </div>
 
               <div className="p-3 rounded-xl bg-surface border border-border/70">
@@ -357,11 +391,20 @@ export default function PrepDashboard() {
           <Card className="p-8 bg-surface border-border">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-border">
               <div>
-                <div className="flex items-center gap-2 mb-2">
+                <div className="flex flex-wrap items-center gap-2 mb-2">
                   <Badge variant="outline" className="bg-accent/10 border-accent text-accent">
                     Week {currentDayData.week} • Day {currentDayData.day}
                   </Badge>
-                  <span className="text-secondary text-xs uppercase font-mono tracking-wider">
+                  <Badge variant="outline" className="bg-surface border-border font-mono text-primary">
+                    <Calendar className="w-3 h-3 mr-1 inline text-accent" />
+                    {currentDayData.formattedDate}, 2026
+                  </Badge>
+                  {isCurrentToday && (
+                    <Badge variant="primary" className="bg-emerald-500 text-black font-bold uppercase text-[10px]">
+                      TODAY'S TARGET
+                    </Badge>
+                  )}
+                  <span className="text-secondary text-xs uppercase font-mono tracking-wider ml-1">
                     {currentDayData.phase}
                   </span>
                 </div>
@@ -413,7 +456,7 @@ export default function PrepDashboard() {
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
                     <span className="font-mono text-xs uppercase tracking-wider text-accent font-bold">
-                      09:00 AM – 12:30 PM • Core JS &amp; Practical DSA
+                      09:00 AM – 11:30 AM • Core JS &amp; Practical DSA
                     </span>
                   </div>
                   <h4 className="text-lg font-bold text-primary mb-2">
@@ -446,7 +489,111 @@ export default function PrepDashboard() {
                 </div>
               </div>
 
-              {/* Task 2: Machine Coding */}
+              {/* Task 2: Dedicated Live Interview Questions & Practice */}
+              <div className="p-6 rounded-2xl border border-border bg-surface/80">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-4 pb-4 border-b border-border/70">
+                  <div className="flex items-center gap-2">
+                    <MessageSquare className="w-5 h-5 text-accent" />
+                    <div>
+                      <span className="font-mono text-xs uppercase tracking-wider text-accent font-bold block">
+                        {currentDayData.interviewPractice.slot}
+                      </span>
+                      <h4 className="text-lg font-bold text-primary">
+                        Today's 3 Live Interview Questions
+                      </h4>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => toggleTask(dayTaskKeys.interview)}
+                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                      checkedTasks[dayTaskKeys.interview]
+                        ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40"
+                        : "bg-surface border border-border text-secondary hover:text-primary hover:border-accent"
+                    }`}
+                  >
+                    {checkedTasks[dayTaskKeys.interview] ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                    ) : (
+                      <Circle className="w-4 h-4" />
+                    )}
+                    {checkedTasks[dayTaskKeys.interview] ? "Practiced Aloud!" : "Mark Rehearsed"}
+                  </button>
+                </div>
+
+                <p className="text-xs text-secondary mb-4 italic">
+                  💡 Speak answers aloud with a stopwatch. Do not read in your head. Interviewers test your spoken structure and clarity.
+                </p>
+
+                {/* Question Accordion Cards */}
+                <div className="space-y-3">
+                  {currentDayData.interviewPractice.questions.map((q, qIndex) => {
+                    const isExpanded = expandedQuestion === qIndex;
+                    return (
+                      <div
+                        key={qIndex}
+                        className="rounded-xl border border-border bg-surface overflow-hidden transition-all"
+                      >
+                        <button
+                          onClick={() => setExpandedQuestion(isExpanded ? -1 : qIndex)}
+                          className="w-full text-left p-4 flex items-start justify-between gap-4 hover:bg-surface-hover transition-colors cursor-pointer"
+                        >
+                          <div className="flex items-start gap-3">
+                            <Badge
+                              variant="outline"
+                              className={`text-[10px] uppercase font-mono tracking-wider shrink-0 mt-0.5 ${
+                                q.type === "React Native"
+                                  ? "border-blue-500/30 text-blue-400 bg-blue-500/10"
+                                  : q.type === "JavaScript"
+                                  ? "border-amber-500/30 text-amber-400 bg-amber-500/10"
+                                  : "border-purple-500/30 text-purple-400 bg-purple-500/10"
+                              }`}
+                            >
+                              {q.type}
+                            </Badge>
+                            <span className="font-semibold text-primary text-sm leading-snug">
+                              {q.question}
+                            </span>
+                          </div>
+                          {isExpanded ? (
+                            <ChevronUp className="w-4 h-4 text-secondary shrink-0 mt-1" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4 text-secondary shrink-0 mt-1" />
+                          )}
+                        </button>
+
+                        {isExpanded && (
+                          <div className="px-4 pb-4 pt-2 border-t border-border/50 text-xs space-y-3 bg-surface/40">
+                            <div>
+                              <span className="text-secondary font-mono uppercase tracking-wider text-[10px] block mb-1.5 font-bold">
+                                Key Points to State Aloud:
+                              </span>
+                              <ul className="space-y-1 text-secondary">
+                                {q.keyPoints.map((pt, ptIdx) => (
+                                  <li key={ptIdx} className="flex items-start gap-2">
+                                    <span className="text-accent mt-0.5">▸</span>
+                                    <span>{pt}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+
+                            {q.trap && (
+                              <div className="p-2.5 rounded-lg bg-red-500/10 border border-red-500/20 text-red-300 flex items-start gap-2">
+                                <AlertTriangle className="w-3.5 h-3.5 text-red-400 shrink-0 mt-0.5" />
+                                <span>
+                                  <strong>Avoid this trap:</strong> {q.trap}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Task 3: Machine Coding */}
               <div
                 onClick={() => toggleTask(dayTaskKeys.rn)}
                 className={`p-6 rounded-2xl border transition-all cursor-pointer flex items-start gap-4 ${
@@ -484,7 +631,7 @@ export default function PrepDashboard() {
                 </div>
               </div>
 
-              {/* Task 3 & 4: Outbound Pipeline */}
+              {/* Task 4 & 5: Outbound Pipeline */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 
                 {/* 15 Applications */}
@@ -508,7 +655,7 @@ export default function PrepDashboard() {
                       04:00 PM – 05:30 PM
                     </span>
                     <h5 className="font-bold text-primary text-sm mb-1">
-                      Send 15 Targeted Applications
+                      Send {currentDayData.outbound.appsGoal} Targeted Applications
                     </h5>
                     <p className="text-xs text-secondary">
                       Apply via Wellfound, Cutshort, Instahyre, and LinkedIn. Attach 1-page PDF.
@@ -537,41 +684,12 @@ export default function PrepDashboard() {
                       Direct Founder Outreach
                     </span>
                     <h5 className="font-bold text-primary text-sm mb-1">
-                      Send 5 Cold DMs / Emails
+                      Send {currentDayData.outbound.dmsGoal} Cold DMs / Emails
                     </h5>
                     <p className="text-xs text-secondary">
                       Reach founders/CTOs with live Play Store &amp; App Store links.
                     </p>
                   </div>
-                </div>
-              </div>
-
-              {/* Task 5: Verbal Pitch */}
-              <div
-                onClick={() => toggleTask(dayTaskKeys.pitch)}
-                className={`p-5 rounded-2xl border transition-all cursor-pointer flex items-start gap-3.5 ${
-                  checkedTasks[dayTaskKeys.pitch]
-                    ? "bg-emerald-500/5 border-emerald-500/30 text-emerald-400"
-                    : "bg-surface/60 border-border hover:border-border/80"
-                }`}
-              >
-                <div className="mt-0.5">
-                  {checkedTasks[dayTaskKeys.pitch] ? (
-                    <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-                  ) : (
-                    <Circle className="w-5 h-5 text-secondary" />
-                  )}
-                </div>
-                <div>
-                  <span className="font-mono text-xs text-accent font-bold block mb-1">
-                    Verbal Pitch &amp; Story Drill
-                  </span>
-                  <h5 className="font-bold text-primary text-sm mb-1">
-                    {currentDayData.verbalPitch}
-                  </h5>
-                  <p className="text-xs text-secondary">
-                    Say it out loud with confidence. Never sound apologetic about the BPSC sabbatical.
-                  </p>
                 </div>
               </div>
 
@@ -632,13 +750,13 @@ export default function PrepDashboard() {
               <Bell className="w-6 h-6 text-accent" /> Desktop Linux Cron Reminders
             </h3>
             <p className="text-secondary text-sm leading-relaxed mb-6">
-              Since you are on Ubuntu/Linux and always on your computer, you can enable native desktop alert popups at 9:00 AM, 1:30 PM, 4:00 PM, and 5:30 PM so you never lose track of time.
+              Active reminders installed on your system at 9:00 AM, 11:30 AM (Interview Practice), 1:30 PM, 4:00 PM, and 5:30 PM so you never lose track of time.
             </p>
             <div className="bg-background border border-border p-4 rounded-xl font-mono text-xs text-accent mb-6 overflow-x-auto">
               bash ./scripts/setup-cron.sh
             </div>
             <p className="text-secondary text-xs mb-6">
-              This registers a lightweight crontab on your system that triggers <code>notify-send</code> popups directly onto your screen.
+              Runs native <code>notify-send</code> popups directly onto your screen.
             </p>
             <div className="flex justify-end gap-3">
               <Button variant="secondary" onClick={() => setShowNotifyModal(false)}>

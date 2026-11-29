@@ -44,6 +44,7 @@ cat << EOF >> /tmp/amit_cron.tmp
 @reboot sleep 15 && $DAEMON_SCRIPT >/dev/null 2>&1
 */30 * * * * $DAEMON_SCRIPT >/dev/null 2>&1
 0 9 * * 1-6 $NOTIFY_RUNNER morning >/dev/null 2>&1
+30 11 * * 1-6 $NOTIFY_RUNNER interview >/dev/null 2>&1
 30 13 * * 1-6 $NOTIFY_RUNNER afternoon >/dev/null 2>&1
 0 16 * * 1-6 $NOTIFY_RUNNER outbound >/dev/null 2>&1
 30 17 * * 1-6 $NOTIFY_RUNNER evening >/dev/null 2>&1
