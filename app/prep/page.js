@@ -756,7 +756,7 @@ export default function PrepDashboard() {
       </div>
 
       {/* Private Revision Vault & Reading Material */}
-      <div className="mt-16 pt-12 border-t border-border/80">
+      <div className="max-w-7xl mx-auto px-6 mt-16 pt-12 border-t border-border/80">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 border border-accent/20 text-accent text-xs font-mono mb-3">
