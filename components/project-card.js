@@ -14,6 +14,32 @@ import { Badge } from "./ui/badge";
 
 const PLAY_STORE_BADGE =
   "https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png";
+const APP_STORE_BADGE =
+  "https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg";
+
+export function AppStoreBadge({ href, projectTitle }) {
+  return (
+    <TrackedLink
+      href={href}
+      eventName="app_store_click"
+      eventLabel={projectTitle}
+      eventParams={{ project_name: projectTitle }}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex hover-lift transition-transform"
+      aria-label={`Download ${projectTitle} on the App Store`}
+    >
+      <Image
+        src={APP_STORE_BADGE}
+        alt="Download on the App Store"
+        width={130}
+        height={40}
+        className="h-[40px] w-auto"
+        unoptimized
+      />
+    </TrackedLink>
+  );
+}
 
 export function PlayStoreBadge({ href, projectTitle }) {
   return (
@@ -176,6 +202,10 @@ export function ProjectCard({ project, compact = false }) {
                   </Button>
                 </TrackedLink>
               )
+            )}
+
+            {project.appStore && (
+              <AppStoreBadge href={project.appStore} projectTitle={project.title} />
             )}
 
             {project.quickView && (
