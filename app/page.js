@@ -47,7 +47,7 @@ export default function HomePage() {
           </p>
           
           <div className="flex flex-wrap gap-2 mb-12">
-            {["React Native", "Expo", "Firebase", "Next.js", "Redux", "LLM APIs"].map(tech => (
+            {["React Native", "Expo", "TypeScript", "Firebase", "Next.js", "LLM APIs"].map(tech => (
               <Badge key={tech} variant="outline" className="border-border text-secondary py-1 px-3 bg-surface/50">{tech}</Badge>
             ))}
           </div>
