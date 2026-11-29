@@ -4,10 +4,10 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -p 3050",
     "build": "next build",
     "build:resume": "google-chrome --headless=new --disable-gpu --no-pdf-header-footer --print-to-pdf=public/assets/Amit-Kumar-React-Native-Developer.pdf file://$PWD/resume/resume.html",
-    "start": "next start",
+    "start": "next start -p 3050",
     "lint": "next lint"
   },
   "dependencies": {
