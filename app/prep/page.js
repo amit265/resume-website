@@ -24,6 +24,10 @@ import {
   AlertTriangle,
   ChevronDown,
   ChevronUp,
+  Brain,
+  Terminal,
+  ShieldCheck,
+  FileText,
 } from "lucide-react";
 import { SiteNav } from "../../components/site-nav";
 import { Card } from "../../components/ui/card";
@@ -709,15 +713,24 @@ export default function PrepDashboard() {
                     <Circle className="w-5 h-5 text-secondary" />
                   )}
                 </div>
-                <div>
-                  <span className="font-mono text-xs text-accent font-bold block mb-1">
-                    Bedtime Reading (AI Odyssey)
-                  </span>
+                <div className="flex-1">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-xs text-accent font-bold block mb-1">
+                      Bedtime Reading (AI Odyssey)
+                    </span>
+                    <Link
+                      href="/prep/reading/ai"
+                      onClick={(e) => e.stopPropagation()}
+                      className="text-xs text-accent hover:underline flex items-center gap-1 font-mono"
+                    >
+                      Open Handbook <ExternalLink className="w-3 h-3" />
+                    </Link>
+                  </div>
                   <h5 className="font-bold text-primary text-sm mb-1">
                     {currentDayData.bedtimeAI}
                   </h5>
                   <p className="text-xs text-secondary">
-                    Read in bed tonight from AI_Masterclass_Foundations_to_Frontier.md.
+                    Read chapter tonight in the private AI Masterclass handbook.
                   </p>
                 </div>
               </div>
@@ -740,6 +753,141 @@ export default function PrepDashboard() {
           </Card>
         </div>
 
+      </div>
+
+      {/* Private Revision Vault & Reading Material */}
+      <div className="mt-16 pt-12 border-t border-border/80">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 border border-accent/20 text-accent text-xs font-mono mb-3">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>Private Vault • Search Engine Excluded</span>
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-primary">
+              Interview &amp; Knowledge Revision Handbooks
+            </h2>
+            <p className="text-secondary text-sm sm:text-base mt-2 max-w-2xl leading-relaxed">
+              Curated masterclasses, question banks, behavioral frameworks, and live coding cheatsheets. Bookmarked and unlisted so you can revise anytime from phone or laptop without public indexation.
+            </p>
+          </div>
+          <div className="text-xs font-mono text-secondary/70 bg-surface/50 border border-border px-3.5 py-2 rounded-xl shrink-0">
+            robots.txt: <code>Disallow: /prep</code>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+          {/* AI Masterclass */}
+          <Link
+            href="/prep/reading/ai"
+            className="group p-6 rounded-2xl bg-surface border border-border hover:border-accent/50 hover:shadow-xl transition-all duration-300 flex flex-col justify-between"
+          >
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400 flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
+                <Brain className="w-6 h-6" />
+              </div>
+              <div className="flex items-center gap-2 mb-2">
+                <Badge variant="outline" className="text-[10px] uppercase font-mono tracking-wider border-purple-500/30 text-purple-400">
+                  Bedtime Reading
+                </Badge>
+                <span className="text-[10px] font-mono text-secondary">8 Acts</span>
+              </div>
+              <h3 className="text-lg font-bold text-primary group-hover:text-accent transition-colors mb-2">
+                AI Masterclass: Foundations to Frontier
+              </h3>
+              <p className="text-xs text-secondary leading-relaxed mb-4">
+                From Turing &amp; 1950 Perceptrons to Transformers, GPTs, RLHF, o1/R1 reasoning models, and edge AI on mobile devices.
+              </p>
+            </div>
+            <div className="pt-4 border-t border-border/50 flex items-center justify-between text-xs font-bold text-accent group-hover:translate-x-1 transition-transform">
+              <span>Read AI Handbook</span>
+              <ArrowRight className="w-4 h-4" />
+            </div>
+          </Link>
+
+          {/* Technical Playbook */}
+          <Link
+            href="/prep/reading/technical-qa"
+            className="group p-6 rounded-2xl bg-surface border border-border hover:border-accent/50 hover:shadow-xl transition-all duration-300 flex flex-col justify-between"
+          >
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
+                <FileText className="w-6 h-6" />
+              </div>
+              <div className="flex items-center gap-2 mb-2">
+                <Badge variant="outline" className="text-[10px] uppercase font-mono tracking-wider border-blue-500/30 text-blue-400">
+                  Tech Q&amp;A
+                </Badge>
+                <span className="text-[10px] font-mono text-secondary">35+ Questions</span>
+              </div>
+              <h3 className="text-lg font-bold text-primary group-hover:text-accent transition-colors mb-2">
+                React Native Technical Interview Playbook
+              </h3>
+              <p className="text-xs text-secondary leading-relaxed mb-4">
+                JSI, Fabric, TurboModules, Hermes garbage collection, FlatList 60fps virtualization, memory profiling, and offline sync.
+              </p>
+            </div>
+            <div className="pt-4 border-t border-border/50 flex items-center justify-between text-xs font-bold text-accent group-hover:translate-x-1 transition-transform">
+              <span>Open Tech Playbook</span>
+              <ArrowRight className="w-4 h-4" />
+            </div>
+          </Link>
+
+          {/* Behavioral Scriptbook */}
+          <Link
+            href="/prep/reading/behavioral-guide"
+            className="group p-6 rounded-2xl bg-surface border border-border hover:border-accent/50 hover:shadow-xl transition-all duration-300 flex flex-col justify-between"
+          >
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
+                <MessageSquare className="w-6 h-6" />
+              </div>
+              <div className="flex items-center gap-2 mb-2">
+                <Badge variant="outline" className="text-[10px] uppercase font-mono tracking-wider border-emerald-500/30 text-emerald-400">
+                  Verbal Scripts
+                </Badge>
+                <span className="text-[10px] font-mono text-secondary">HR • EM • Founder</span>
+              </div>
+              <h3 className="text-lg font-bold text-primary group-hover:text-accent transition-colors mb-2">
+                Personal Pitch &amp; BPSC Sabbatical Guide
+              </h3>
+              <p className="text-xs text-secondary leading-relaxed mb-4">
+                Exact word-for-word scripts for your 60-second intro, explaining the 2022–2024 sabbatical with authority, Destya Studio, and salary talk.
+              </p>
+            </div>
+            <div className="pt-4 border-t border-border/50 flex items-center justify-between text-xs font-bold text-accent group-hover:translate-x-1 transition-transform">
+              <span>Open Scriptbook</span>
+              <ArrowRight className="w-4 h-4" />
+            </div>
+          </Link>
+
+          {/* Coding Patterns */}
+          <Link
+            href="/prep/reading/coding-patterns"
+            className="group p-6 rounded-2xl bg-surface border border-border hover:border-accent/50 hover:shadow-xl transition-all duration-300 flex flex-col justify-between"
+          >
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
+                <Terminal className="w-6 h-6" />
+              </div>
+              <div className="flex items-center gap-2 mb-2">
+                <Badge variant="outline" className="text-[10px] uppercase font-mono tracking-wider border-amber-500/30 text-amber-400">
+                  Machine Coding
+                </Badge>
+                <span className="text-[10px] font-mono text-secondary">Polyfills &amp; DSA</span>
+              </div>
+              <h3 className="text-lg font-bold text-primary group-hover:text-accent transition-colors mb-2">
+                Core Coding Patterns &amp; Polyfills
+              </h3>
+              <p className="text-xs text-secondary leading-relaxed mb-4">
+                Debounce, Throttle, custom Promise.all, Concurrency Queue (p-limit), Two Pointers, Sliding Window, and Monotonic Stack in JS.
+              </p>
+            </div>
+            <div className="pt-4 border-t border-border/50 flex items-center justify-between text-xs font-bold text-accent group-hover:translate-x-1 transition-transform">
+              <span>View Cheatsheet</span>
+              <ArrowRight className="w-4 h-4" />
+            </div>
+          </Link>
+        </div>
       </div>
 
       {/* Desktop Notification Helper Modal */}
