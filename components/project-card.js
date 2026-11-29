@@ -12,10 +12,8 @@ import { Card } from "./ui/card";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 
-const PLAY_STORE_BADGE =
-  "https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png";
-const APP_STORE_BADGE =
-  "https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg";
+const PLAY_STORE_BADGE = "/assets/play-store-badge.png";
+const APP_STORE_BADGE = "/assets/app-store-badge.svg";
 
 export function AppStoreBadge({ href, projectTitle }) {
   return (
