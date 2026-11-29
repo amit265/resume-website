@@ -1461,6 +1461,177 @@ export default function AIHandbookPage() {
                   so the OS kernel can page model weights into memory on-demand directly from flash storage without filling resident physical RAM.
                 </div>
               </div>
+
+              {/* 7.5 Fast Cloud Inference: Groq LPU vs. Google Gemini vs. On-Device SLMs */}
+              <div className="space-y-6 pt-6 border-t border-border/60">
+                <h3 className="text-xl font-bold text-primary flex items-center gap-2">
+                  <span className="text-accent font-mono text-sm">7.5</span> Production Mobile LLM Architecture: Groq LPU, Google Gemini &amp; Native Streaming
+                </h3>
+                <p className="leading-relaxed">
+                  When building real-world consumer apps (such as <strong className="text-primary">AI Icebreaker</strong> or <strong className="text-primary">Trivia Quest AI</strong>), mobile engineers must make a critical architectural decision: <strong className="text-primary">On-Device Local SLMs</strong> vs. <strong className="text-primary">Ultra-Low-Latency Cloud Inference (Groq)</strong> vs. <strong className="text-primary">Frontier Multimodal Engines (Google Gemini)</strong>.
+                </p>
+
+                {/* Groq LPU vs GPU Architecture */}
+                <div className="p-5 rounded-2xl bg-surface border border-border space-y-4">
+                  <div className="flex items-center gap-2">
+                    <Zap className="w-4 h-4 text-accent" />
+                    <h4 className="font-bold text-base text-primary font-mono">
+                      1. Groq LPU (Language Processing Unit) vs. Traditional GPUs
+                    </h4>
+                  </div>
+                  <p className="text-xs text-secondary leading-relaxed">
+                    Why do standard NVIDIA H100 GPUs generate 40-70 tokens per second for a single mobile user, while Groq achieves <strong className="text-accent font-bold">500 to 1,000 tokens per second</strong> on Llama 3.1?
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    <div className="p-3.5 rounded-xl bg-background border border-border space-y-2">
+                      <span className="font-bold text-primary block font-mono">Traditional GPU (NVIDIA H100)</span>
+                      <p className="text-secondary leading-relaxed">
+                        GPUs are massively parallel SIMD (Single Instruction, Multiple Data) architectures optimized for batch compute. In autoregressive token generation with batch size = 1 (a single mobile user chatting), compute units sit idle waiting for memory retrieval. The GPU is severely bottlenecked by <strong className="text-primary">HBM (High Bandwidth Memory) DRAM latency</strong>.
+                      </p>
+                    </div>
+                    <div className="p-3.5 rounded-xl bg-background border border-accent/30 space-y-2">
+                      <span className="font-bold text-accent block font-mono">Groq LPU (Tensor Streaming Processor)</span>
+                      <p className="text-secondary leading-relaxed">
+                        Groq replaced external DRAM entirely with <strong className="text-accent">230MB of on-chip ultra-fast SRAM</strong> per chip, delivering <strong className="text-primary">80 TB/s on-chip bandwidth</strong>. Groq operates with no dynamic branch prediction or cache misses: the compiler schedules every tensor instruction down to the exact nanosecond. The result is instantaneous, sub-100ms Time-To-First-Token (TTFT) and human-reading-speed token streams.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Google Gemini Architecture */}
+                <div className="p-5 rounded-2xl bg-surface border border-border space-y-4">
+                  <div className="flex items-center gap-2">
+                    <Brain className="w-4 h-4 text-purple-400" />
+                    <h4 className="font-bold text-base text-primary font-mono">
+                      2. Google Gemini: Native Multimodal Architecture &amp; Long Context
+                    </h4>
+                  </div>
+                  <p className="text-xs text-secondary leading-relaxed">
+                    Unlike older LLMs that bolted separate vision encoders (like CLIP) onto text decoders, <strong className="text-primary">Google Gemini</strong> was pre-trained from day one across interleaved text, audio, images, and video natively.
+                  </p>
+                  <ul className="text-xs text-secondary space-y-2">
+                    <li className="flex items-start gap-2">
+                      <span className="text-purple-400 mt-0.5">▸</span>
+                      <span><strong className="text-primary">Native Multimodal Tokens:</strong> Audio waveforms and image patches are tokenized directly into the shared latent representation space, allowing fine-grained visual question answering and audio tonality comprehension without translation stages.</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-purple-400 mt-0.5">▸</span>
+                      <span><strong className="text-primary">1M - 2M Token Context Windows:</strong> Enabled through sparse attention variants and hierarchical KV caching, allowing full user history, long transcripts, and document archives to be passed in-context without loss of recall (100% accuracy in Needle-In-A-Haystack benchmarks).</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-purple-400 mt-0.5">▸</span>
+                      <span><strong className="text-primary">Gemini 1.5 Flash vs. Pro:</strong> Flash utilizes a lightweight Mixture-of-Experts (MoE) architecture where only a sparse subset of parameters activate per token, achieving high speed at fractional cloud cost, making it ideal for mobile trivia and icebreaker card generation.</span>
+                    </li>
+                  </ul>
+                </div>
+
+                {/* Mobile AI Comparison Matrix */}
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs border border-border rounded-xl overflow-hidden text-left">
+                    <thead className="bg-surface font-mono uppercase text-[10px] text-secondary">
+                      <tr>
+                        <th className="p-3 border-b border-border">Engine</th>
+                        <th className="p-3 border-b border-border">Latency (TTFT)</th>
+                        <th className="p-3 border-b border-border">Cost / 1M Tokens</th>
+                        <th className="p-3 border-b border-border">Offline?</th>
+                        <th className="p-3 border-b border-border">Best Mobile Use Case</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border text-secondary">
+                      <tr className="hover:bg-surface/30">
+                        <td className="p-3 font-mono font-bold text-accent">Groq (Llama 3.1 70B)</td>
+                        <td className="p-3">&lt; 120ms (800 tok/s)</td>
+                        <td className="p-3">$0.59 - $0.79</td>
+                        <td className="p-3 text-rose-400">No (Cloud)</td>
+                        <td className="p-3 text-primary">Real-time conversational follow-ups, instantaneous game interactions</td>
+                      </tr>
+                      <tr className="hover:bg-surface/30">
+                        <td className="p-3 font-mono font-bold text-purple-400">Google Gemini 1.5 Flash</td>
+                        <td className="p-3">~ 350ms (150 tok/s)</td>
+                        <td className="p-3">$0.075 - $0.30</td>
+                        <td className="p-3 text-rose-400">No (Cloud)</td>
+                        <td className="p-3 text-primary">Large-batch quiz generation, multimodal image/voice inputs, cheap scale</td>
+                      </tr>
+                      <tr className="hover:bg-surface/30">
+                        <td className="p-3 font-mono font-bold text-emerald-400">ExecuTorch / llama.cpp</td>
+                        <td className="p-3">~ 50ms (30 tok/s)</td>
+                        <td className="p-3 font-bold text-emerald-400">$0.00 (Zero API cost)</td>
+                        <td className="p-3 text-emerald-400 font-bold">Yes (100% Local)</td>
+                        <td className="p-3 text-primary">Offline privacy, personal notes summarization, zero cloud bills</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Production React Native Integration Architecture */}
+                <div className="p-5 rounded-2xl bg-surface border border-border space-y-4">
+                  <h4 className="font-bold text-base text-primary font-mono flex items-center gap-2">
+                    <Terminal className="w-4 h-4 text-accent" />
+                    3. Production React Native LLM Integration: Streaming, Zod &amp; Fallbacks
+                  </h4>
+                  <p className="text-xs text-secondary leading-relaxed">
+                    Below is the battle-tested architecture pattern used in production for streaming AI responses, validating structured outputs with Zod, and gracefully falling back during rate limits (HTTP 429):
+                  </p>
+                  <pre className="p-4 rounded-xl bg-black/60 border border-border text-emerald-300 text-xs font-mono overflow-x-auto leading-relaxed">
+                    <code>{`// Production Mobile LLM Streaming Client with Structured Output & Dual Fallback
+import { z } from "zod";
+
+// 1. Strict Schema for Quiz / Icebreaker Generation
+export const QuizQuestionSchema = z.object({
+  category: z.string(),
+  question: z.string().min(10),
+  options: z.array(z.string()).length(4),
+  correctIndex: z.number().min(0).max(3),
+  explanation: z.string(),
+});
+
+// 2. Dual-Engine LLM Client: Groq Fast-Path -> Gemini Fallback -> Offline Cache
+export async function generateQuestionWithFallback(topic, userLanguage = "en") {
+  const prompt = \`Generate 1 challenging trivia question about "\${topic}". Output language: \${userLanguage}.\`;
+
+  try {
+    // Primary Tier: Groq LPU (Sub-second speed)
+    return await callGroqLPU(prompt);
+  } catch (error) {
+    console.warn("Groq inference failed or rate-limited. Falling back to Gemini 1.5 Flash...", error);
+    try {
+      // Secondary Tier: Google Gemini 1.5 Flash (Resilient cloud backup)
+      return await callGeminiFlash(prompt);
+    } catch (geminiError) {
+      console.error("All cloud LLM tiers exhausted. Serving cached offline question pool.", geminiError);
+      return getLocalOfflineFallbackQuestion(topic);
+    }
+  }
+}
+
+// 3. Groq API Call with Structured JSON Output
+async function callGroqLPU(prompt) {
+  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Authorization": \`Bearer \${process.env.GROQ_API_KEY}\`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model: "llama-3.1-70b-versatile",
+      messages: [
+        { role: "system", content: "You are an expert trivia engine. Respond strictly in valid JSON matching the schema." },
+        { role: "user", content: prompt }
+      ],
+      response_format: { type: "json_object" },
+      temperature: 0.7,
+      max_tokens: 400,
+    }),
+  });
+
+  if (!res.ok) throw new Error(\`Groq HTTP \${res.status}: \${await res.text()}\`);
+  const data = await res.json();
+  const parsed = JSON.parse(data.choices[0].message.content);
+  return QuizQuestionSchema.parse(parsed); // Runtime validation guarantee
+}`}</code>
+                  </pre>
+                </div>
+              </div>
             </section>
 
             {/* ACT 8 */}

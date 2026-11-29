@@ -1623,6 +1623,298 @@ class AnalyticsSpooler {
         trap: "Triggering an individual unbatched HTTP POST request on every button tap or navigation event. The cellular radio takes up to 20 seconds to return to low-power sleep after every transmission; continuous individual calls keep the radio pinned in high-power mode, draining 10% to 20% battery per hour."
       }
     ]
+  },
+  {
+    id: "production",
+    title: "7. Production Case Studies (Amit's Shipped Apps)",
+    shortTitle: "Live App Case Studies",
+    icon: Boxes,
+    count: 5,
+    questions: [
+      {
+        id: "q36",
+        number: "Q36",
+        category: "Production Case Studies",
+        difficulty: "Staff / Lead",
+        question: "How do you automate a zero-touch mobile release pipeline using Expo EAS, GitHub Actions, and Google Play Developer API (slashing manual release overhead by 40%)?",
+        deepDive: `Manual mobile releases are notoriously error-prone: forgetting to increment build numbers, signing with mismatched local keystores, and manually uploading 80MB binaries through slow browser tabs.
+At Destya Studio, we eliminated all manual release steps by engineering an automated continuous delivery engine:
+1. Git Tag Trigger:
+   Pushing a tag like 'v1.4.2' triggers a GitHub Actions workflow that executes TypeScript typechecks, linting, and Jest tests.
+2. Cloud Compilation via Expo EAS:
+   The action triggers 'eas build --platform all --profile production --non-interactive'. EAS builds on remote macOS/Linux runners, securely injecting Apple distribution certificates and Android upload keys from encrypted secrets vaults.
+3. Automated Store Ingestion:
+   Once the AAB and IPA binaries compile, EAS auto-submits the artifacts to Google Play Internal Testing and Apple TestFlight.
+4. Google Play Developer API Promotion Script:
+   A custom Node.js script authenticates with a Google Cloud Service Account, queries the newly uploaded version code, and automatically promotes the build from the internal testing track to closed beta testers.
+5. Result:
+   Developers write code, push a git tag, and walk away. What used to consume 45 minutes of manual babysitting per release now happens in zero active developer seconds, cutting release overhead by 40%.`,
+        spokenAnswer: `"At Destya Studio, manual deployments were eating hours of developer time and risking human error with credentials. I automated the entire release lifecycle. Whenever we tag a release in git, GitHub Actions kicks off our pipeline. It runs our test suite, triggers remote cloud compilation via Expo EAS for both Android and iOS, and signs the binaries using cloud secrets.
+Once the Android App Bundle is generated, a custom Node.js script using the Google Play Developer API authenticates with our service account and automatically publishes the build to our internal test track and notifies QA testers. This eliminated local environment drift, removed human keystore errors, and slashed our manual release overhead by 40%."`,
+        codeSnippet: `// .github/workflows/release.yml (Automated EAS & Play Store Promotion)
+name: Production Mobile Release
+on:
+  push:
+    tags: ['v*.*.*']
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: 'npm' }
+      - run: npm ci
+      - run: npx expo-doctor && npm test
+      - name: Build & Submit via EAS
+        env:
+          EXPO_TOKEN: \${{ secrets.EXPO_TOKEN }}
+        run: |
+          npx eas-cli build --platform all --profile production --auto-submit --non-interactive
+      - name: Promote Track via Google Play Developer API
+        env:
+          GOOGLE_SERVICE_ACCOUNT_KEY: \${{ secrets.PLAY_STORE_JSON_KEY }}
+        run: node scripts/promote-play-store-track.js --from internal --to beta`,
+        trap: "Performing production builds on local developer laptops where unsaved environment variables, dirty working trees, or differing Node/Gradle versions lead to irreproducible 'works on my machine' production bugs."
+      },
+      {
+        id: "q37",
+        number: "Q37",
+        category: "Production Case Studies",
+        difficulty: "Staff / Lead",
+        question: "How do you architect a sub-100ms real-time partner sync experience using Firebase Firestore listeners without server bills or WebSocket maintenance?",
+        deepDive: `In 'AI Icebreaker: Question Games', Couple Mode allows two partners on separate mobile phones to view questions, tap answers, and see their partner's reactions update in real time.
+Instead of spinning up and paying for an always-on Node.js WebSocket cluster, we designed a serverless real-time synchronization engine using Firebase Firestore:
+1. Session Document Schema:
+   A shared document '/sessions/{sessionId}' holds { currentCardId, partnerA: { status, answer }, partnerB: { status, answer }, updatedAt }.
+2. Real-Time Snapshot Listener:
+   Both clients attach an 'onSnapshot()' listener to this single document. Firestore maintains an open HTTP/2 multiplexed gRPC stream, pushing delta updates in under 80ms over cellular networks.
+3. Race Condition Prevention via Transactions:
+   When both partners tap simultaneously, standard document updates can overwrite each other. We execute mutations inside 'runTransaction()', reading the latest server state and atomically applying the answer before committing.
+4. Memory Leak Prevention:
+   A classic React Native leak happens when users navigate away while the Firestore stream is open. We wrap the listener in a custom hook that unbinds the snapshot listener inside the 'useEffect' cleanup callback and on AppState background transitions to preserve battery.`,
+        spokenAnswer: `"In our AI Icebreaker app, we needed a seamless real-time couple mode where two remote partners can interact with zero perceived lag. Rather than deploying and managing an expensive custom WebSocket cluster, I leveraged Firestore's real-time snapshot listeners over HTTP/2.
+Both devices subscribe to a shared session document. When either partner answers a prompt, we execute an atomic Firestore transaction to prevent race conditions if both tap at the exact same millisecond. The delta payload updates on the partner's screen in under 80 milliseconds. Crucially, to prevent quota burnout and memory leaks, we wrap the listener in a lifecycle hook that unsubscribes the moment the screen unmounts or the app goes into the background."`,
+        codeSnippet: `// Custom Hook: usePartnerSession.js (Real-time sync with cleanup)
+import { useEffect, useState } from "react";
+import { doc, onSnapshot, runTransaction } from "firebase/firestore";
+import { db } from "../lib/firebase";
+
+export function usePartnerSession(sessionId, currentUserId) {
+  const [session, setSession] = useState(null);
+
+  useEffect(() => {
+    if (!sessionId) return;
+    const sessionRef = doc(db, "sessions", sessionId);
+
+    // Attach real-time snapshot stream
+    const unsubscribe = onSnapshot(sessionRef, (snapshot) => {
+      if (snapshot.exists()) {
+        setSession(snapshot.data());
+      }
+    }, (error) => console.error("Firestore sync error:", error));
+
+    // Cleanup: Mandatory unsubscribe to kill open gRPC stream on unmount
+    return () => unsubscribe();
+  }, [sessionId]);
+
+  const submitAnswer = async (selectedOptionIndex) => {
+    const sessionRef = doc(db, "sessions", sessionId);
+    await runTransaction(db, async (transaction) => {
+      const snap = await transaction.get(sessionRef);
+      if (!snap.exists()) throw new Error("Session expired");
+      const current = snap.data();
+      transaction.update(sessionRef, {
+        [\`responses.\${currentUserId}\`]: {
+          option: selectedOptionIndex,
+          answeredAt: Date.now(),
+        },
+        lastUpdated: Date.now(),
+      });
+    });
+  };
+
+  return { session, submitAnswer };
+}`,
+        trap: "Omitting the 'unsubscribe()' callback in useEffect cleanup. The open gRPC listener continues to run in the background, firing state updates on unmounted components and draining Firebase free-tier read limits in hours."
+      },
+      {
+        id: "q38",
+        number: "Q38",
+        category: "Production Case Studies",
+        difficulty: "Staff / Lead",
+        question: "How do you build a 60fps custom interactive vector wheel with dynamic slices, polar trigonometry, exponential deceleration physics, and synchronized tactile haptics?",
+        deepDive: `In 'Spinny: Random Picker Wheel', users create custom decision wheels with 2 to 30 custom options. The wheel must spin with realistic momentum and feel physically satisfying.
+Engineering Architecture:
+1. Dynamic SVG Slice Generation (Polar to Cartesian):
+   Using 'react-native-svg', each pie slice is calculated mathematically. Given an angle step (theta = 2pi / N), we convert polar angles to Cartesian SVG arc coordinates:
+   x = cx + r * cos(angle), y = cy + r * sin(angle).
+   We construct SVG path commands 'M cx,cy L x1,y1 A r,r 0 largeArc,1 x2,y2 Z'.
+2. Physics & Exponential Deceleration:
+   We drive the rotation using React Native Reanimated 3 with 'withTiming' and 'Easing.out(Easing.cubic)'. The target rotation is calculated as:
+   finalAngle = currentAngle + (fullRotations * 360) + targetSliceOffset.
+   Because Reanimated executes on the Native UI thread worklet, the wheel spins at a locked 60fps/120Hz without a single dropped frame.
+3. Synchronized Audio & Tactile Haptics:
+   To give the user the tactile sensation of a real mechanical peg wheel clicking, we monitor slice boundary crossings. As each slice passes the top marker, we trigger an instantaneous native haptic impulse ('Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)') and audio tick.
+4. Mathematical Winner Resolution:
+   Normalized final rotation modulo 360 gives the exact winning slice index deterministically, without relying on asynchronous collision detection.`,
+        spokenAnswer: `"In our Spinny app, achieving tactile, mechanical realism required blending geometry with high-performance animation. I designed the wheel using react-native-svg, converting polar coordinates into SVG arc path definitions dynamically for any slice count from 2 to 30.
+To animate the spin, we bypass React state renders and run the rotation entirely on the UI thread using Reanimated 3 with an exponential cubic deceleration curve. For game feel, as the wheel decelerates, we track peg crossings on the UI thread and fire synchronized micro-haptics and audio clicks. The final winning slice is resolved mathematically via modulo 360 calculation, guaranteeing 100% deterministic results with zero frame drops."`,
+        codeSnippet: `// Vector Slice Calculation & Reanimated Spin Physics
+import Svg, { Path, G } from "react-native-svg";
+import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing, runOnJS } from "react-native-reanimated";
+
+// Polar to Cartesian Trigonometry
+function polarToCartesian(centerX, centerY, radius, angleInDegrees) {
+  const angleInRadians = ((angleInDegrees - 90) * Math.PI) / 180.0;
+  return {
+    x: centerX + radius * Math.cos(angleInRadians),
+    y: centerY + radius * Math.sin(angleInRadians),
+  };
+}
+
+export function createPieSlicePath(cx, cy, r, startAngle, endAngle) {
+  const start = polarToCartesian(cx, cy, r, endAngle);
+  const end = polarToCartesian(cx, cy, r, startAngle);
+  const largeArcFlag = endAngle - startAngle <= 180 ? "0" : "1";
+  return \`M \${cx} \${cy} L \${start.x} \${start.y} A \${r} \${r} 0 \${largeArcFlag} 0 \${end.x} \${end.y} Z\`;
+}
+
+// UI Thread Reanimated Deceleration
+export function spinWheel(rotationSharedVal, winningIndex, sliceCount, onComplete) {
+  const sliceAngle = 360 / sliceCount;
+  const targetOffset = 360 - (winningIndex * sliceAngle + sliceAngle / 2);
+  const totalRotation = rotationSharedVal.value + 360 * 5 + targetOffset; // 5 full spins
+
+  rotationSharedVal.value = withTiming(totalRotation, {
+    duration: 4500,
+    easing: Easing.out(Easing.cubic),
+  }, (finished) => {
+    if (finished && onComplete) runOnJS(onComplete)(winningIndex);
+  });
+}`,
+        trap: "Driving SVG rotations through React state re-renders (e.g. setState in requestAnimationFrame). Re-rendering the virtual DOM on every frame causes JS thread congestion and noticeable frame stutter on mid-range Android devices."
+      },
+      {
+        id: "q39",
+        number: "Q39",
+        category: "Production Case Studies",
+        difficulty: "Staff / Lead",
+        question: "How do you design an enterprise-grade mobile localization architecture supporting 7 languages, dynamic hot-swapping, and Right-to-Left (RTL) layout mirroring?",
+        deepDive: `Building global consumer apps requires going beyond simple English strings. In Spinny and Trivia Quest, we engineered a localization engine supporting 7 languages (English, Spanish, Hindi, French, German, Japanese, and Arabic).
+Core Engineering Architecture:
+1. Dynamic Resource Loading:
+   Rather than bundling all language strings into the initial main bundle, translation dictionaries are separated into language modules loaded on demand or cached in MMKV.
+2. Parameter Interpolation & Pluralization:
+   Simple string replacements fail with complex language grammars (e.g. Russian and Arabic have multiple plural categories). The localization engine parses ICU message format syntax: 'You have {count, plural, one{# life} other{# lives}} left'.
+3. Bi-Directional RTL Mirroring:
+   For Arabic, the UI must mirror horizontally. We configure React Native's 'I18nManager.allowRTL(true)'. Rather than hardcoding 'marginLeft' or 'paddingRight', all layout styles use flexbox logical properties ('marginStart', 'marginEnd', 'paddingStart', 'paddingEnd').
+4. Dynamic Language Switching Without App Restart:
+   React Native standardly requires an app restart to apply RTL changes. We engineered a global LocalizationContext that dynamically re-renders screen containers and flips directional icons without forcing users to restart their application.`,
+        spokenAnswer: `"In our apps, supporting 7 languages was essential for international user acquisition. I architected our localization system around three pillars: modular string dictionaries, pluralization grammar, and bi-directional layout support. We use logical flexbox styling properties like marginStart and marginEnd instead of hardcoded left and right so our layouts automatically mirror when rendering Arabic.
+We also built a dynamic translation context that allows users to hot-swap languages in app settings instantly without requiring an app reboot. This internationalization infrastructure enabled organic distribution in over 30 countries with zero layout regressions."`,
+        codeSnippet: `// Internationalization Architecture (i18n.js)
+import { I18nManager } from "react-native";
+import * as Localization from "expo-localization";
+
+const DICTIONARIES = {
+  en: () => require("./locales/en.json"),
+  es: () => require("./locales/es.json"),
+  hi: () => require("./locales/hi.json"),
+  fr: () => require("./locales/fr.json"),
+  de: () => require("./locales/de.json"),
+  ja: () => require("./locales/ja.json"),
+  ar: () => require("./locales/ar.json"),
+};
+
+class LocalizationEngine {
+  constructor() {
+    this.locale = Localization.getLocales()[0]?.languageCode || "en";
+    this.isRTL = this.locale === "ar";
+    if (this.isRTL !== I18nManager.isRTL) {
+      I18nManager.allowRTL(this.isRTL);
+      I18nManager.forceRTL(this.isRTL);
+    }
+    this.strings = DICTIONARIES[this.locale] ? DICTIONARIES[this.locale]() : DICTIONARIES.en();
+  }
+
+  t(key, params = {}) {
+    let str = this.strings[key] || DICTIONARIES.en()[key] || key;
+    Object.keys(params).forEach((param) => {
+      str = str.replace(new RegExp(\`{{\${param}}}\`, "g"), params[param]);
+    });
+    return str;
+  }
+}
+
+export const i18n = new LocalizationEngine();`,
+        trap: "Using hardcoded 'left', 'right', and asymmetrical margin rules in stylesheets. In Arabic RTL environments, hardcoded left/right styles cause text, back buttons, and icons to overlap and break visual alignment."
+      },
+      {
+        id: "q40",
+        number: "Q40",
+        category: "Production Case Studies",
+        difficulty: "Staff / Lead",
+        question: "How do you architect high-yield AdMob monetization across 240,000+ organic users without degrading 60fps UX or tanking 30-day retention?",
+        deepDive: `Monetizing 240,000+ organic users across 5 native Android apps with 54M+ engagement events required an obsession with balancing user retention against ad load rates. Aggressive or un-optimized ads destroy app store ratings and user retention.
+The Production Monetization Architecture:
+1. Waterfall Mediation & Pre-Caching:
+   Never trigger 'ad.load()' when a user taps a button. Network latency causes a 2-3 second frozen screen. We built an autonomous ad preloader singleton: the moment the app mounts or an ad is dismissed, the next interstitial ad preloads silently in the background.
+2. Dynamic Frequency Capping via Remote Config:
+   Rather than hardcoding ad frequency in the APK, we configure dynamic capping thresholds in Firebase Remote Config (e.g. minimum 180 seconds and 3 user actions between interstitial impressions). If retention drops in a specific country, we dial down frequency server-side in real time without submitting an app update.
+3. Frame Protection & Thread Isolation:
+   Loading rich HTML5 video creatives can cause garbage collection spikes and drop UI frames. We schedule ad loading calls strictly inside 'InteractionManager.runAfterInteractions()' or when the user is on static screens, ensuring game animations and transitions remain at a locked 60fps.
+4. Result:
+   Generated commercial ad revenue across 240,000+ users while maintaining a stellar 4.5+ star rating across 145,000+ store reviews.`,
+        spokenAnswer: `"Across my native Android portfolio of 240,000 users and 54 million events, monetization was treated as an engineering discipline. If you show ads poorly, your 30-day retention collapses. I architected our AdMob integration around three rules: pre-caching, remote frequency capping, and frame budget protection.
+We never load ads on demand; an autonomous preloader keeps one interstitial warmed in memory. We control ad frequency caps via Firebase Remote Config so we can adjust monetization thresholds by market in real time without updating the app. And we schedule ad preloads during interaction lulls using InteractionManager so video ad buffering never steals frames from user interactions. That is how we achieved consistent monetization while maintaining a 4.5+ star rating."`,
+        codeSnippet: `// Autonomous AdMob Pre-caching Manager
+import { InterstitialAd, AdEventType } from "react-native-google-mobile-ads";
+import { InteractionManager } from "react-native";
+
+class AdManager {
+  constructor() {
+    this.interstitial = null;
+    this.isLoaded = false;
+    this.lastShownTimestamp = 0;
+    this.minIntervalMs = 180000; // 3-minute cap from Remote Config
+  }
+
+  init(adUnitId) {
+    this.adUnitId = adUnitId;
+    this.preloadNextAd();
+  }
+
+  preloadNextAd() {
+    // Schedule preloading during CPU idle frames to prevent UI thread drops
+    InteractionManager.runAfterInteractions(() => {
+      this.interstitial = InterstitialAd.createForAdRequest(this.adUnitId);
+      this.interstitial.addAdEventListener(AdEventType.LOADED, () => {
+        this.isLoaded = true;
+      });
+      this.interstitial.addAdEventListener(AdEventType.CLOSED, () => {
+        this.isLoaded = false;
+        this.preloadNextAd(); // Warm up next ad immediately
+      });
+      this.interstitial.load();
+    });
+  }
+
+  showIfEligible() {
+    const now = Date.now();
+    if (this.isLoaded && (now - this.lastShownTimestamp >= this.minIntervalMs)) {
+      this.lastShownTimestamp = now;
+      this.interstitial.show();
+      return true;
+    }
+    return false;
+  }
+}
+
+export const ads = new AdManager();`,
+        trap: "Invoking 'interstitial.load()' directly inside a user tap handler and then immediately calling 'interstitial.show()'. If the network is slow, the user is left looking at an unresponsive, frozen app for 3 to 5 seconds before the ad pops up."
+      }
+    ]
   }
 ];
 
@@ -1647,7 +1939,8 @@ export default function TechnicalQAPage() {
         (selectedSection === "memory" && item.category === "Memory & Profiling") ||
         (selectedSection === "state" && item.category === "State & Offline Sync") ||
         (selectedSection === "bridge" && item.category === "Native Bridge & SDKs") ||
-        (selectedSection === "system-design" && item.category === "System Design & Scale");
+        (selectedSection === "system-design" && item.category === "System Design & Scale") ||
+        (selectedSection === "production" && item.category === "Production Case Studies");
 
       if (!matchesSection) return false;
 
@@ -1766,7 +2059,7 @@ export default function TechnicalQAPage() {
                 : "bg-surface text-secondary hover:text-primary border border-border"
             }`}
           >
-            All Tracks (35)
+            All Tracks ({allQuestions.length})
           </button>
           {MASTERCLASS_SECTIONS.map((sec) => (
             <button
