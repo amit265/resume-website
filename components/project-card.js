@@ -206,6 +206,14 @@ export function ProjectCard({ project, compact = false }) {
               <AppStoreBadge href={project.appStore} projectTitle={project.title} />
             )}
 
+            {project.hasCaseStudy && (
+              <Link href={`/projects/${project.slug}`}>
+                <Button variant="outline" className="hover-lift">
+                  Case Study <ArrowUpRight className="w-4 h-4 ml-1" />
+                </Button>
+              </Link>
+            )}
+
             {project.quickView && (
               <>
                 <Button 

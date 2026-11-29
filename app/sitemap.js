@@ -2,7 +2,7 @@ import { siteUrl } from "../lib/site-config";
 import { projects } from "../lib/site-data";
 
 export default function sitemap() {
-  const lastModified = new Date("2026-07-28");
+  const lastModified = new Date("2026-11-29");
 
   const routes = [
     {
