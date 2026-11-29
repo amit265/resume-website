@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:resume": "google-chrome --headless=new --disable-gpu --no-pdf-header-footer --print-to-pdf=public/assets/Amit-Kumar-React-Native-Developer.pdf file://$PWD/resume/resume.html",
     "start": "next start",
     "lint": "next lint"
   },
