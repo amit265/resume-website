@@ -1,0 +1,653 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import Link from "next/link";
+import {
+  CheckCircle2,
+  Circle,
+  ExternalLink,
+  Flame,
+  Clock,
+  Briefcase,
+  Code2,
+  BookOpen,
+  Send,
+  MessageSquare,
+  Sparkles,
+  ArrowRight,
+  ArrowLeft,
+  Copy,
+  Check,
+  Bell,
+  RotateCcw,
+} from "lucide-react";
+import { SiteNav } from "../../components/site-nav";
+import { Card } from "../../components/ui/card";
+import { Badge } from "../../components/ui/badge";
+import { Button } from "../../components/ui/button";
+import { PREP_CURRICULUM } from "../../lib/prep-data";
+
+const COLD_DM_TEMPLATE = `Subject: Shipped React Native Engineer (240K+ users) | Available immediately
+
+Hi [Name],
+
+I saw that [Company Name] is building [mention product or feature]. 
+
+I’m a mobile engineer who has built and shipped 5+ production React Native apps on both the Apple App Store and Google Play (using Expo, New Architecture, TypeScript, and Firebase). Earlier, I independently grew a native Android portfolio to 240,000+ organic users and 54M+ events.
+
+You can test my live apps directly:
+- Spinny (Picker Wheel): https://apps.apple.com/us/app/spinny-random-picker-wheel/id6760378786
+- AI Icebreaker: https://play.google.com/store/apps/details?id=com.mindcraftlearning.questiongames
+- Portfolio & Case Studies: https://amit.coderespite.in
+
+I am available to join immediately and can start contributing production code from day one. Would you be open to a 15-minute introductory conversation this week?
+
+Best regards,
+Amit Kumar
++91 8292544765 | amit@coderespite.in`;
+
+const VERBAL_PITCH = `I’m a mobile engineer with roots in native Android development. Between 2018 and 2021, I independently built and published 5 native Android applications, scaling them to over 240,000 organic users and 54 million tracked engagement events, handling everything from architecture to AdMob monetization.
+
+In 2022, I decided to take a focused sabbatical to prepare for the Civil Services (BPSC), where I qualified for the Mains examination three times in a row. That period taught me extreme discipline, analytical rigor, and long-range focus under pressure. Throughout that journey, I stayed hands-on with code, transitioning deeply into TypeScript, the React Native New Architecture, and modern backend tooling.
+
+In 2024, I returned full-time to software engineering at Destya Studio as Lead React Native Developer. I’ve architected and shipped 5+ cross-platform production apps to both Google Play and the Apple App Store, implementing real-time Firestore listeners, Groq and Gemini AI integrations, and automated CI/CD via Expo EAS.
+
+Now, I am looking to bring that full-cycle ownership, fast execution, and native debugging capability to a high-growth team where I can ship high-impact features every week.`;
+
+export default function PrepDashboard() {
+  const [activeDay, setActiveDay] = useState(1);
+  const [checkedTasks, setCheckedTasks] = useState({});
+  const [notes, setNotes] = useState({});
+  const [copiedDM, setCopiedDM] = useState(false);
+  const [copiedPitch, setCopiedPitch] = useState(false);
+  const [showNotifyModal, setShowNotifyModal] = useState(false);
+
+  // Load persisted state from localStorage
+  useEffect(() => {
+    try {
+      const savedTasks = localStorage.getItem("amit_prep_tasks");
+      if (savedTasks) setCheckedTasks(JSON.parse(savedTasks));
+
+      const savedNotes = localStorage.getItem("amit_prep_notes");
+      if (savedNotes) setNotes(JSON.parse(savedNotes));
+
+      const savedDay = localStorage.getItem("amit_prep_active_day");
+      if (savedDay) setActiveDay(Number(savedDay));
+    } catch (e) {
+      console.error("Failed to load prep state", e);
+    }
+  }, []);
+
+  // Save on state change
+  const toggleTask = (taskId) => {
+    setCheckedTasks((prev) => {
+      const next = { ...prev, [taskId]: !prev[taskId] };
+      try {
+        localStorage.setItem("amit_prep_tasks", JSON.stringify(next));
+      } catch (e) {}
+      return next;
+    });
+  };
+
+  const handleDaySelect = (dayNum) => {
+    setActiveDay(dayNum);
+    try {
+      localStorage.setItem("amit_prep_active_day", dayNum.toString());
+    } catch (e) {}
+  };
+
+  const handleNoteChange = (text) => {
+    setNotes((prev) => {
+      const next = { ...prev, [activeDay]: text };
+      try {
+        localStorage.setItem("amit_prep_notes", JSON.stringify(next));
+      } catch (e) {}
+      return next;
+    });
+  };
+
+  const copyToClipboard = (text, type) => {
+    navigator.clipboard.writeText(text);
+    if (type === "dm") {
+      setCopiedDM(true);
+      setTimeout(() => setCopiedDM(false), 2000);
+    } else {
+      setCopiedPitch(true);
+      setTimeout(() => setCopiedPitch(false), 2000);
+    }
+  };
+
+  // Calculations
+  const totalTasks = PREP_CURRICULUM.length * 6; // 6 tasks per day
+  const completedTasksCount = Object.values(checkedTasks).filter(Boolean).length;
+  const progressPercentage = Math.round((completedTasksCount / totalTasks) * 100);
+
+  const currentDayData =
+    PREP_CURRICULUM.find((d) => d.day === activeDay) || PREP_CURRICULUM[0];
+
+  const dayTaskKeys = {
+    dsa: `day-${activeDay}-dsa`,
+    rn: `day-${activeDay}-rn`,
+    apps: `day-${activeDay}-apps`,
+    dms: `day-${activeDay}-dms`,
+    pitch: `day-${activeDay}-pitch`,
+    ai: `day-${activeDay}-ai`,
+  };
+
+  const dayCompletedCount = Object.keys(dayTaskKeys).filter(
+    (k) => checkedTasks[dayTaskKeys[k]]
+  ).length;
+
+  return (
+    <div className="min-h-screen bg-background text-primary selection:bg-accent/30 pb-24">
+      <SiteNav activePath="/prep" />
+
+      {/* Header Banner */}
+      <header className="pt-32 pb-8 px-6 max-w-7xl mx-auto border-b border-border">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+          <div>
+            <div className="flex items-center gap-3 mb-3">
+              <Badge variant="outline" className="bg-accent/10 border-accent/30 text-accent font-mono">
+                <Flame className="w-3.5 h-3.5 mr-1 inline fill-accent" />
+                30-Day Sprint to Job Offer
+              </Badge>
+              <span className="text-secondary text-sm">Target: Dec 30, 2026</span>
+            </div>
+            <h1 className="text-3xl md:text-5xl font-bold tracking-tight">
+              Mission Control <span className="text-accent">Prep Dashboard</span>
+            </h1>
+            <p className="text-secondary text-base mt-2 max-w-2xl">
+              Strict 8.5-hour daily accountability engine. Code, build, apply, and pitch every single day until you sign an offer.
+            </p>
+          </div>
+
+          {/* Quick Actions */}
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => copyToClipboard(COLD_DM_TEMPLATE, "dm")}
+              className="text-xs"
+            >
+              {copiedDM ? <Check className="w-3.5 h-3.5 mr-1 text-emerald-500" /> : <Copy className="w-3.5 h-3.5 mr-1" />}
+              {copiedDM ? "Copied DM!" : "Copy Cold Outreach DM"}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => copyToClipboard(VERBAL_PITCH, "pitch")}
+              className="text-xs"
+            >
+              {copiedPitch ? <Check className="w-3.5 h-3.5 mr-1 text-emerald-500" /> : <Copy className="w-3.5 h-3.5 mr-1" />}
+              {copiedPitch ? "Copied Pitch!" : "Copy 60s Pitch"}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowNotifyModal(true)}
+              className="text-xs border-border"
+            >
+              <Bell className="w-3.5 h-3.5 mr-1 text-accent" />
+              Desktop Reminders
+            </Button>
+          </div>
+        </div>
+
+        {/* Global Progress Bar */}
+        <div className="mt-8 pt-6 border-t border-border/50">
+          <div className="flex justify-between items-center text-xs font-mono mb-2">
+            <span className="text-secondary uppercase tracking-widest">
+              Overall Progress: {completedTasksCount} / {totalTasks} Tasks
+            </span>
+            <span className="text-accent font-bold text-sm">{progressPercentage}% Complete</span>
+          </div>
+          <div className="w-full bg-surface h-3 rounded-full overflow-hidden border border-border">
+            <div
+              className="bg-accent h-full transition-all duration-500 ease-out"
+              style={{ width: `${progressPercentage}%` }}
+            />
+          </div>
+        </div>
+      </header>
+
+      {/* Main Grid */}
+      <div className="max-w-7xl mx-auto px-6 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        {/* Left Column: 30-Day Selector Strip (lg:col-span-4) */}
+        <div className="lg:col-span-4 flex flex-col gap-6">
+          
+          {/* Day Grid Picker */}
+          <Card className="p-6 bg-surface/50 border-border">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="font-bold text-base flex items-center gap-2">
+                <Clock className="w-4 h-4 text-accent" /> Select Day
+              </h3>
+              <span className="text-xs font-mono text-secondary">
+                Day {activeDay} of 30
+              </span>
+            </div>
+
+            <div className="grid grid-cols-6 gap-2">
+              {PREP_CURRICULUM.map((dayItem) => {
+                const isSelected = dayItem.day === activeDay;
+                const dsaDone = checkedTasks[`day-${dayItem.day}-dsa`];
+                const rnDone = checkedTasks[`day-${dayItem.day}-rn`];
+                const appsDone = checkedTasks[`day-${dayItem.day}-apps`];
+                const isFullyDone = dsaDone && rnDone && appsDone;
+
+                return (
+                  <button
+                    key={dayItem.day}
+                    onClick={() => handleDaySelect(dayItem.day)}
+                    className={`h-11 rounded-xl font-mono text-xs font-bold transition-all relative flex flex-col items-center justify-center border cursor-pointer ${
+                      isSelected
+                        ? "bg-accent text-white border-accent shadow-md scale-105 z-10"
+                        : isFullyDone
+                        ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30 hover:border-emerald-500"
+                        : "bg-surface border-border text-secondary hover:text-primary hover:border-border/80"
+                    }`}
+                  >
+                    <span>D{dayItem.day}</span>
+                    {isFullyDone && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 absolute bottom-1" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </Card>
+
+          {/* Daily Schedule Card */}
+          <Card className="p-6 bg-surface/50 border-border">
+            <h3 className="font-bold text-base mb-4 flex items-center gap-2">
+              <Clock className="w-4 h-4 text-accent" /> Daily Time Blocks
+            </h3>
+            <div className="space-y-3 text-xs">
+              <div className="p-3 rounded-xl bg-surface border border-border/70">
+                <div className="flex justify-between text-accent font-mono font-bold mb-1">
+                  <span>09:00 AM – 12:30 PM</span>
+                  <span>3.5 hrs</span>
+                </div>
+                <p className="text-primary font-semibold">JS Runtime &amp; Practical DSA</p>
+                <p className="text-secondary mt-0.5">Solve 2–3 algorithmic problems without notes.</p>
+              </div>
+
+              <div className="p-3 rounded-xl bg-surface border border-border/70">
+                <div className="flex justify-between text-secondary font-mono font-bold mb-1">
+                  <span>12:30 PM – 01:30 PM</span>
+                  <span>1.0 hr</span>
+                </div>
+                <p className="text-primary font-semibold">Lunch &amp; Reset</p>
+              </div>
+
+              <div className="p-3 rounded-xl bg-surface border border-border/70">
+                <div className="flex justify-between text-accent font-mono font-bold mb-1">
+                  <span>01:30 PM – 04:00 PM</span>
+                  <span>2.5 hrs</span>
+                </div>
+                <p className="text-primary font-semibold">React Native Machine Coding</p>
+                <p className="text-secondary mt-0.5">Build today's component or screen from scratch.</p>
+              </div>
+
+              <div className="p-3 rounded-xl bg-surface border border-border/70">
+                <div className="flex justify-between text-emerald-400 font-mono font-bold mb-1">
+                  <span>04:00 PM – 05:30 PM</span>
+                  <span>1.5 hrs</span>
+                </div>
+                <p className="text-primary font-semibold">Outbound: 15 Apps + 5 Founder DMs</p>
+                <p className="text-secondary mt-0.5">Apply on Cutshort, Wellfound, Instahyre, LinkedIn.</p>
+              </div>
+
+              <div className="p-3 rounded-xl bg-surface border border-border/70">
+                <div className="flex justify-between text-secondary font-mono font-bold mb-1">
+                  <span>06:00 PM Onwards</span>
+                  <span>Creative</span>
+                </div>
+                <p className="text-primary font-semibold">YouTube &amp; Instagram Content Creation</p>
+              </div>
+            </div>
+          </Card>
+
+          {/* Direct Application Portals */}
+          <Card className="p-6 bg-surface/50 border-border">
+            <h3 className="font-bold text-base mb-4 flex items-center gap-2">
+              <Briefcase className="w-4 h-4 text-accent" /> Fast-Hiring Portals
+            </h3>
+            <div className="grid grid-cols-2 gap-2">
+              <a
+                href="https://wellfound.com/jobs"
+                target="_blank"
+                rel="noreferrer"
+                className="p-3 rounded-xl bg-surface border border-border hover:border-accent text-center text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+              >
+                Wellfound <ExternalLink className="w-3 h-3 text-secondary" />
+              </a>
+              <a
+                href="https://cutshort.io"
+                target="_blank"
+                rel="noreferrer"
+                className="p-3 rounded-xl bg-surface border border-border hover:border-accent text-center text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+              >
+                Cutshort.io <ExternalLink className="w-3 h-3 text-secondary" />
+              </a>
+              <a
+                href="https://www.instahyre.com"
+                target="_blank"
+                rel="noreferrer"
+                className="p-3 rounded-xl bg-surface border border-border hover:border-accent text-center text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+              >
+                Instahyre <ExternalLink className="w-3 h-3 text-secondary" />
+              </a>
+              <a
+                href="https://www.linkedin.com/jobs/search/?keywords=React%20Native%20Developer&f_TPR=r86400"
+                target="_blank"
+                rel="noreferrer"
+                className="p-3 rounded-xl bg-surface border border-border hover:border-accent text-center text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+              >
+                LinkedIn (24h) <ExternalLink className="w-3 h-3 text-secondary" />
+              </a>
+            </div>
+          </Card>
+        </div>
+
+        {/* Right Column: Selected Day Tasks & Checklist (lg:col-span-8) */}
+        <div className="lg:col-span-8 flex flex-col gap-6">
+          
+          {/* Day Title & Navigation */}
+          <Card className="p-8 bg-surface border-border">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-border">
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <Badge variant="outline" className="bg-accent/10 border-accent text-accent">
+                    Week {currentDayData.week} • Day {currentDayData.day}
+                  </Badge>
+                  <span className="text-secondary text-xs uppercase font-mono tracking-wider">
+                    {currentDayData.phase}
+                  </span>
+                </div>
+                <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-primary">
+                  {currentDayData.title}
+                </h2>
+              </div>
+
+              {/* Day Nav Buttons */}
+              <div className="flex items-center gap-2 self-start md:self-auto">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={activeDay <= 1}
+                  onClick={() => handleDaySelect(activeDay - 1)}
+                >
+                  <ArrowLeft className="w-4 h-4 mr-1" /> Prev
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={activeDay >= 30}
+                  onClick={() => handleDaySelect(activeDay + 1)}
+                >
+                  Next <ArrowRight className="w-4 h-4 ml-1" />
+                </Button>
+              </div>
+            </div>
+
+            {/* Checklist Items for Selected Day */}
+            <div className="mt-8 space-y-6">
+
+              {/* Task 1: Morning DSA */}
+              <div
+                onClick={() => toggleTask(dayTaskKeys.dsa)}
+                className={`p-6 rounded-2xl border transition-all cursor-pointer flex items-start gap-4 ${
+                  checkedTasks[dayTaskKeys.dsa]
+                    ? "bg-emerald-500/5 border-emerald-500/30 text-emerald-400"
+                    : "bg-surface/60 border-border hover:border-border/80"
+                }`}
+              >
+                <div className="mt-1">
+                  {checkedTasks[dayTaskKeys.dsa] ? (
+                    <CheckCircle2 className="w-6 h-6 text-emerald-400 fill-emerald-400/20" />
+                  ) : (
+                    <Circle className="w-6 h-6 text-secondary" />
+                  )}
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="font-mono text-xs uppercase tracking-wider text-accent font-bold">
+                      09:00 AM – 12:30 PM • Core JS &amp; Practical DSA
+                    </span>
+                  </div>
+                  <h4 className="text-lg font-bold text-primary mb-2">
+                    {currentDayData.morningDSA.topic}
+                  </h4>
+                  <ul className="space-y-1.5 text-sm text-secondary mb-4">
+                    {currentDayData.morningDSA.drills.map((drill, i) => (
+                      <li key={i} className="flex items-start gap-2">
+                        <span className="text-accent mt-0.5">•</span>
+                        <span>{drill}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {currentDayData.morningDSA.links.length > 0 && (
+                    <div className="flex flex-wrap gap-2 pt-2 border-t border-border/50">
+                      {currentDayData.morningDSA.links.map((link) => (
+                        <a
+                          key={link.label}
+                          href={link.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex items-center gap-1 text-xs font-mono text-accent hover:underline bg-accent/5 px-2.5 py-1 rounded-md border border-accent/20"
+                        >
+                          {link.label} <ExternalLink className="w-3 h-3" />
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Task 2: Machine Coding */}
+              <div
+                onClick={() => toggleTask(dayTaskKeys.rn)}
+                className={`p-6 rounded-2xl border transition-all cursor-pointer flex items-start gap-4 ${
+                  checkedTasks[dayTaskKeys.rn]
+                    ? "bg-emerald-500/5 border-emerald-500/30 text-emerald-400"
+                    : "bg-surface/60 border-border hover:border-border/80"
+                }`}
+              >
+                <div className="mt-1">
+                  {checkedTasks[dayTaskKeys.rn] ? (
+                    <CheckCircle2 className="w-6 h-6 text-emerald-400 fill-emerald-400/20" />
+                  ) : (
+                    <Circle className="w-6 h-6 text-secondary" />
+                  )}
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="font-mono text-xs uppercase tracking-wider text-accent font-bold">
+                      01:30 PM – 04:00 PM • React Native Machine Coding
+                    </span>
+                  </div>
+                  <h4 className="text-lg font-bold text-primary mb-2">
+                    {currentDayData.afternoonRN.topic}
+                  </h4>
+                  <p className="text-sm text-secondary leading-relaxed mb-4">
+                    {currentDayData.afternoonRN.task}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {currentDayData.afternoonRN.keySkills.map((skill) => (
+                      <Badge key={skill} variant="outline" className="text-xs">
+                        {skill}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Task 3 & 4: Outbound Pipeline */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                
+                {/* 15 Applications */}
+                <div
+                  onClick={() => toggleTask(dayTaskKeys.apps)}
+                  className={`p-5 rounded-2xl border transition-all cursor-pointer flex items-start gap-3.5 ${
+                    checkedTasks[dayTaskKeys.apps]
+                      ? "bg-emerald-500/5 border-emerald-500/30 text-emerald-400"
+                      : "bg-surface/60 border-border hover:border-border/80"
+                  }`}
+                >
+                  <div className="mt-0.5">
+                    {checkedTasks[dayTaskKeys.apps] ? (
+                      <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                    ) : (
+                      <Circle className="w-5 h-5 text-secondary" />
+                    )}
+                  </div>
+                  <div>
+                    <span className="font-mono text-xs text-emerald-400 font-bold block mb-1">
+                      04:00 PM – 05:30 PM
+                    </span>
+                    <h5 className="font-bold text-primary text-sm mb-1">
+                      Send 15 Targeted Applications
+                    </h5>
+                    <p className="text-xs text-secondary">
+                      Apply via Wellfound, Cutshort, Instahyre, and LinkedIn. Attach 1-page PDF.
+                    </p>
+                  </div>
+                </div>
+
+                {/* 5 Founder DMs */}
+                <div
+                  onClick={() => toggleTask(dayTaskKeys.dms)}
+                  className={`p-5 rounded-2xl border transition-all cursor-pointer flex items-start gap-3.5 ${
+                    checkedTasks[dayTaskKeys.dms]
+                      ? "bg-emerald-500/5 border-emerald-500/30 text-emerald-400"
+                      : "bg-surface/60 border-border hover:border-border/80"
+                  }`}
+                >
+                  <div className="mt-0.5">
+                    {checkedTasks[dayTaskKeys.dms] ? (
+                      <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                    ) : (
+                      <Circle className="w-5 h-5 text-secondary" />
+                    )}
+                  </div>
+                  <div>
+                    <span className="font-mono text-xs text-emerald-400 font-bold block mb-1">
+                      Direct Founder Outreach
+                    </span>
+                    <h5 className="font-bold text-primary text-sm mb-1">
+                      Send 5 Cold DMs / Emails
+                    </h5>
+                    <p className="text-xs text-secondary">
+                      Reach founders/CTOs with live Play Store &amp; App Store links.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Task 5: Verbal Pitch */}
+              <div
+                onClick={() => toggleTask(dayTaskKeys.pitch)}
+                className={`p-5 rounded-2xl border transition-all cursor-pointer flex items-start gap-3.5 ${
+                  checkedTasks[dayTaskKeys.pitch]
+                    ? "bg-emerald-500/5 border-emerald-500/30 text-emerald-400"
+                    : "bg-surface/60 border-border hover:border-border/80"
+                }`}
+              >
+                <div className="mt-0.5">
+                  {checkedTasks[dayTaskKeys.pitch] ? (
+                    <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                  ) : (
+                    <Circle className="w-5 h-5 text-secondary" />
+                  )}
+                </div>
+                <div>
+                  <span className="font-mono text-xs text-accent font-bold block mb-1">
+                    Verbal Pitch &amp; Story Drill
+                  </span>
+                  <h5 className="font-bold text-primary text-sm mb-1">
+                    {currentDayData.verbalPitch}
+                  </h5>
+                  <p className="text-xs text-secondary">
+                    Say it out loud with confidence. Never sound apologetic about the BPSC sabbatical.
+                  </p>
+                </div>
+              </div>
+
+              {/* Task 6: Bedtime AI Reading */}
+              <div
+                onClick={() => toggleTask(dayTaskKeys.ai)}
+                className={`p-5 rounded-2xl border transition-all cursor-pointer flex items-start gap-3.5 ${
+                  checkedTasks[dayTaskKeys.ai]
+                    ? "bg-emerald-500/5 border-emerald-500/30 text-emerald-400"
+                    : "bg-surface/60 border-border hover:border-border/80"
+                }`}
+              >
+                <div className="mt-0.5">
+                  {checkedTasks[dayTaskKeys.ai] ? (
+                    <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                  ) : (
+                    <Circle className="w-5 h-5 text-secondary" />
+                  )}
+                </div>
+                <div>
+                  <span className="font-mono text-xs text-accent font-bold block mb-1">
+                    Bedtime Reading (AI Odyssey)
+                  </span>
+                  <h5 className="font-bold text-primary text-sm mb-1">
+                    {currentDayData.bedtimeAI}
+                  </h5>
+                  <p className="text-xs text-secondary">
+                    Read in bed tonight from AI_Masterclass_Foundations_to_Frontier.md.
+                  </p>
+                </div>
+              </div>
+
+            </div>
+
+            {/* Daily Reflection & Notes */}
+            <div className="mt-8 pt-6 border-t border-border">
+              <label className="block text-xs font-mono uppercase tracking-wider text-secondary mb-2">
+                Day {activeDay} Notes, Blockers &amp; Links Solved (Saved Locally)
+              </label>
+              <textarea
+                value={notes[activeDay] || ""}
+                onChange={(e) => handleNoteChange(e.target.value)}
+                placeholder="Log problem solutions, recruiter replies, or key interview learnings for today..."
+                rows={4}
+                className="w-full bg-background border border-border rounded-xl p-4 text-sm text-primary focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-all resize-none"
+              />
+            </div>
+          </Card>
+        </div>
+
+      </div>
+
+      {/* Desktop Notification Helper Modal */}
+      {showNotifyModal && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <Card className="max-w-lg w-full p-8 bg-surface border-border shadow-2xl relative">
+            <h3 className="text-2xl font-bold mb-3 flex items-center gap-2">
+              <Bell className="w-6 h-6 text-accent" /> Desktop Linux Cron Reminders
+            </h3>
+            <p className="text-secondary text-sm leading-relaxed mb-6">
+              Since you are on Ubuntu/Linux and always on your computer, you can enable native desktop alert popups at 9:00 AM, 1:30 PM, 4:00 PM, and 5:30 PM so you never lose track of time.
+            </p>
+            <div className="bg-background border border-border p-4 rounded-xl font-mono text-xs text-accent mb-6 overflow-x-auto">
+              bash ./scripts/setup-cron.sh
+            </div>
+            <p className="text-secondary text-xs mb-6">
+              This registers a lightweight crontab on your system that triggers <code>notify-send</code> popups directly onto your screen.
+            </p>
+            <div className="flex justify-end gap-3">
+              <Button variant="secondary" onClick={() => setShowNotifyModal(false)}>
+                Close
+              </Button>
+            </div>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+}
