@@ -1,0 +1,16 @@
+[Unit]
+Description=Amit 30-Day Interview Prep & Resume Server (Port 3050)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/media/amit/Other1/webdevelopment/github/resume-website
+Environment=PATH=/home/amit/.nvm/versions/node/v22.5.1/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/home/amit/.nvm/versions/node/v22.5.1/bin/node /media/amit/Other1/webdevelopment/github/resume-website/node_modules/next/dist/bin/next dev -p 3050
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target
