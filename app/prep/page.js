@@ -887,6 +887,34 @@ export default function PrepDashboard() {
               <ArrowRight className="w-4 h-4" />
             </div>
           </Link>
+
+          {/* Knowledge Vault */}
+          <Link
+            href="/prep/knowledge"
+            className="group p-6 rounded-2xl bg-surface border border-border hover:border-accent/50 hover:shadow-xl transition-all duration-300 flex flex-col justify-between"
+          >
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-teal-500/10 border border-teal-500/20 text-teal-400 flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
+                <Sparkles className="w-6 h-6" />
+              </div>
+              <div className="flex items-center gap-2 mb-2">
+                <Badge variant="outline" className="text-[10px] uppercase font-mono tracking-wider border-teal-500/30 text-teal-400">
+                  Knowledge Vault
+                </Badge>
+                <span className="text-[10px] font-mono text-secondary">176 Topics • 9 Fields</span>
+              </div>
+              <h3 className="text-lg font-bold text-primary group-hover:text-accent transition-colors mb-2">
+                Polymath Knowledge Vault
+              </h3>
+              <p className="text-xs text-secondary leading-relaxed mb-4">
+                Psychology, Economics, History, Geopolitics, Politics, Linguistics, Science, IT, and Earth Science—bite-sized with real-world examples.
+              </p>
+            </div>
+            <div className="pt-4 border-t border-border/50 flex items-center justify-between text-xs font-bold text-accent group-hover:translate-x-1 transition-transform">
+              <span>Explore 176 Topics</span>
+              <ArrowRight className="w-4 h-4" />
+            </div>
+          </Link>
         </div>
       </div>
 
