@@ -13,6 +13,9 @@ import {
   Compass,
   Zap,
   Search,
+  ChevronDown,
+  ChevronUp,
+  ChevronsUpDown,
 } from "lucide-react";
 import { SiteNav } from "../../../../components/site-nav";
 import { Card } from "../../../../components/ui/card";
@@ -28,6 +31,7 @@ export default function KnowledgeCategoryPage() {
   const category = getCategoryBySlug(slug);
 
   const [learned, setLearned] = useState({});
+  const [expanded, setExpanded] = useState({});
   const [filter, setFilter] = useState("");
 
   useEffect(() => {
@@ -35,9 +39,17 @@ export default function KnowledgeCategoryPage() {
       const saved = localStorage.getItem("amit_knowledge_learned");
       if (saved) setLearned(JSON.parse(saved));
     } catch (e) {}
+
+    if (typeof window !== "undefined" && window.location.hash) {
+      const targetId = window.location.hash.slice(1);
+      if (targetId) {
+        setExpanded((prev) => ({ ...prev, [targetId]: true }));
+      }
+    }
   }, []);
 
-  const toggleLearned = (topicId) => {
+  const toggleLearned = (e, topicId) => {
+    e.stopPropagation();
     const key = `${slug}:${topicId}`;
     setLearned((prev) => {
       const next = { ...prev, [key]: !prev[key] };
@@ -46,6 +58,10 @@ export default function KnowledgeCategoryPage() {
       } catch (e) {}
       return next;
     });
+  };
+
+  const toggleExpand = (topicId) => {
+    setExpanded((prev) => ({ ...prev, [topicId]: !prev[topicId] }));
   };
 
   const filteredTopics = useMemo(() => {
@@ -59,6 +75,19 @@ export default function KnowledgeCategoryPage() {
         t.coreIdea.toLowerCase().includes(q)
     );
   }, [category, filter]);
+
+  const allExpanded =
+    filteredTopics.length > 0 &&
+    filteredTopics.every((t) => expanded[t.id]);
+
+  const toggleExpandAll = () => {
+    const nextState = !allExpanded;
+    const next = { ...expanded };
+    for (const t of filteredTopics) {
+      next[t.id] = nextState;
+    }
+    setExpanded(next);
+  };
 
   if (!category) {
     return (
@@ -111,111 +140,153 @@ export default function KnowledgeCategoryPage() {
           <p className="text-secondary leading-relaxed">{category.subtitle}</p>
         </div>
 
-        {/* Filter bar */}
-        <div className="relative mb-8">
-          <Search className="w-4 h-4 text-secondary absolute left-4 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            placeholder={`Filter ${category.topics.length} topics in ${category.title}...`}
-            className="w-full pl-11 pr-4 py-3 rounded-xl bg-surface border border-border text-sm text-primary placeholder:text-secondary/60 focus:outline-none focus:border-accent"
-          />
+        {/* Filter bar + Expand/Collapse All */}
+        <div className="flex flex-col sm:flex-row gap-3 mb-6">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-secondary absolute left-4 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              placeholder={`Filter ${category.topics.length} topics in ${category.title}...`}
+              className="w-full pl-11 pr-4 py-2.5 rounded-xl bg-surface border border-border text-sm text-primary placeholder:text-secondary/60 focus:outline-none focus:border-accent"
+            />
+          </div>
+          <button
+            onClick={toggleExpandAll}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-surface border border-border text-xs font-mono text-secondary hover:text-primary hover:border-accent/40 transition-colors shrink-0"
+          >
+            <ChevronsUpDown className="w-4 h-4 text-accent" />
+            {allExpanded ? "Collapse All" : "Expand All"}
+          </button>
         </div>
 
-        {/* Topics list */}
-        <div className="space-y-6">
+        {/* Collapsible Topics list */}
+        <div className="space-y-3">
           {filteredTopics.map((topic, idx) => {
             const isDone = !!learned[`${slug}:${topic.id}`];
+            const isOpen = !!expanded[topic.id];
             return (
               <Card
                 key={topic.id}
                 id={topic.id}
-                className={`p-6 transition-all border ${
+                className={`transition-all border overflow-hidden ${
                   isDone
                     ? "bg-surface/40 border-emerald-500/30"
-                    : "bg-surface border-border"
+                    : "bg-surface border-border hover:border-accent/30"
                 }`}
               >
-                <div className="flex items-start justify-between gap-4 mb-3">
-                  <div>
-                    <span className="text-[11px] font-mono text-secondary/70">
-                      #{String(idx + 1).padStart(2, "0")}
-                    </span>
-                    <h2 className="text-xl font-bold text-primary">{topic.title}</h2>
-                  </div>
-                  <button
-                    onClick={() => toggleLearned(topic.id)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono border transition-colors shrink-0 ${
-                      isDone
-                        ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
-                        : "bg-background border-border text-secondary hover:text-primary hover:border-accent/40"
-                    }`}
-                  >
-                    {isDone ? (
-                      <>
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Learned
-                      </>
-                    ) : (
-                      <>
-                        <Circle className="w-3.5 h-3.5" /> Mark Learned
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                {/* Hook */}
-                <p className="text-sm font-medium text-accent italic mb-4">
-                  &ldquo;{topic.hook}&rdquo;
-                </p>
-
-                {/* Core Idea / Essay */}
-                <div className="mb-4 space-y-3">
-                  <div className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-secondary mb-1">
-                    <Lightbulb className="w-3.5 h-3.5 text-amber-400" />
-                    Deep Dive
-                  </div>
-                  {topic.coreIdea.split("\n\n").map((para, pIdx) => (
-                    <p key={pIdx} className="text-sm text-primary/90 leading-relaxed">
-                      {para}
-                    </p>
-                  ))}
-                </div>
-
-                {/* Real World Example */}
-                <div className="mb-4 p-3.5 rounded-xl bg-background/60 border border-border/60">
-                  <div className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-blue-400 mb-1">
-                    <Compass className="w-3.5 h-3.5" />
-                    Real-World Example
-                  </div>
-                  <p className="text-xs sm:text-sm text-secondary leading-relaxed">
-                    {topic.realWorldExample}
-                  </p>
-                </div>
-
-                {/* Takeaway & Fun Fact */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                  <div className="p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/20">
-                    <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-emerald-400 mb-1">
-                      <Zap className="w-3.5 h-3.5" />
-                      Key Takeaway
+                {/* Clickable Header */}
+                <div
+                  onClick={() => toggleExpand(topic.id)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      toggleExpand(topic.id);
+                    }
+                  }}
+                  className="p-4 sm:p-5 flex items-center justify-between gap-4 cursor-pointer select-none"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2.5 mb-0.5">
+                      <span className="text-[11px] font-mono text-secondary/70 shrink-0">
+                        #{String(idx + 1).padStart(2, "0")}
+                      </span>
+                      <h2 className="text-base sm:text-lg font-bold text-primary truncate">
+                        {topic.title}
+                      </h2>
                     </div>
-                    <p className="text-xs text-secondary leading-relaxed">
-                      {topic.keyTakeaway}
-                    </p>
+                    {!isOpen && (
+                      <p className="text-xs text-secondary/80 truncate pl-7">
+                        {topic.hook}
+                      </p>
+                    )}
                   </div>
-                  {topic.funFact && (
-                    <div className="p-3 rounded-xl bg-purple-500/5 border border-purple-500/20">
-                      <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-purple-400 mb-1">
-                        <Sparkles className="w-3.5 h-3.5" />
-                        Verified Fact
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      onClick={(e) => toggleLearned(e, topic.id)}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono border transition-colors ${
+                        isDone
+                          ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
+                          : "bg-background border-border text-secondary hover:text-primary hover:border-accent/40"
+                      }`}
+                    >
+                      {isDone ? (
+                        <>
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline">Learned</span>
+                        </>
+                      ) : (
+                        <>
+                          <Circle className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline">Mark</span>
+                        </>
+                      )}
+                    </button>
+                    {isOpen ? (
+                      <ChevronUp className="w-4 h-4 text-secondary" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 text-secondary" />
+                    )}
+                  </div>
+                </div>
+
+                {/* Expanded Essay Content */}
+                {isOpen && (
+                  <div className="px-4 sm:px-6 pb-6 pt-2 border-t border-border/50">
+                    <p className="text-sm font-medium text-accent italic mb-4">
+                      &ldquo;{topic.hook}&rdquo;
+                    </p>
+
+                    <div className="mb-4 space-y-3">
+                      <div className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-secondary mb-1">
+                        <Lightbulb className="w-3.5 h-3.5 text-amber-400" />
+                        Deep Dive
                       </div>
-                      <p className="text-xs text-secondary leading-relaxed">
-                        {topic.funFact}
+                      {topic.coreIdea.split("\n\n").map((para, pIdx) => (
+                        <p key={pIdx} className="text-sm text-primary/90 leading-relaxed">
+                          {para}
+                        </p>
+                      ))}
+                    </div>
+
+                    <div className="mb-4 p-3.5 rounded-xl bg-background/60 border border-border/60">
+                      <div className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-blue-400 mb-1">
+                        <Compass className="w-3.5 h-3.5" />
+                        Real-World Example
+                      </div>
+                      <p className="text-xs sm:text-sm text-secondary leading-relaxed">
+                        {topic.realWorldExample}
                       </p>
                     </div>
-                  )}
-                </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                      <div className="p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/20">
+                        <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-emerald-400 mb-1">
+                          <Zap className="w-3.5 h-3.5" />
+                          Key Takeaway
+                        </div>
+                        <p className="text-xs text-secondary leading-relaxed">
+                          {topic.keyTakeaway}
+                        </p>
+                      </div>
+                      {topic.funFact && (
+                        <div className="p-3 rounded-xl bg-purple-500/5 border border-purple-500/20">
+                          <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-purple-400 mb-1">
+                            <Sparkles className="w-3.5 h-3.5" />
+                            Verified Fact
+                          </div>
+                          <p className="text-xs text-secondary leading-relaxed">
+                            {topic.funFact}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
               </Card>
             );
           })}

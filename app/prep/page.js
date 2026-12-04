@@ -181,6 +181,13 @@ export default function PrepDashboard() {
 
           {/* Quick Actions */}
           <div className="flex flex-wrap gap-2">
+            <Link
+              href="/prep/knowledge"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-500/15 border border-teal-500/30 text-teal-400 hover:bg-teal-500/25 transition-colors"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              Knowledge Vault (176 Topics)
+            </Link>
             <Button
               variant="secondary"
               size="sm"
