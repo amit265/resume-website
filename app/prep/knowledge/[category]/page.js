@@ -169,15 +169,17 @@ export default function KnowledgeCategoryPage() {
                   &ldquo;{topic.hook}&rdquo;
                 </p>
 
-                {/* Core Idea */}
-                <div className="mb-4">
+                {/* Core Idea / Essay */}
+                <div className="mb-4 space-y-3">
                   <div className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-secondary mb-1">
                     <Lightbulb className="w-3.5 h-3.5 text-amber-400" />
-                    Core Idea
+                    Deep Dive
                   </div>
-                  <p className="text-sm text-primary/90 leading-relaxed">
-                    {topic.coreIdea}
-                  </p>
+                  {topic.coreIdea.split("\n\n").map((para, pIdx) => (
+                    <p key={pIdx} className="text-sm text-primary/90 leading-relaxed">
+                      {para}
+                    </p>
+                  ))}
                 </div>
 
                 {/* Real World Example */}
