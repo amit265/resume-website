@@ -179,7 +179,7 @@ export async function POST(request) {
           pitch,
         };
       })
-      .filter((j) => j.score >= 4)
+      .filter((j) => j.score >= 2 && Boolean(j.contactEmail))
       .sort((a, b) => b.score - a.score)
       .slice(0, 20);
 
