@@ -75,7 +75,7 @@ export async function POST(request) {
       fetch("https://www.arbeitnow.com/api/job-board-api", {
         next: { revalidate: 0 },
       }),
-      fetch("https://hn.algolia.com/api/v1/search?query=Ask%20HN%3A%20Who%20is%20hiring&tags=ask_hn&hitsPerPage=1", {
+      fetch("https://hn.algolia.com/api/v1/search_by_date?query=Ask%20HN%3A%20Who%20is%20hiring&tags=ask_hn&hitsPerPage=1", {
         next: { revalidate: 0 },
       }),
     ]);

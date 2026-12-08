@@ -1195,6 +1195,11 @@ export default function PrepDashboard() {
                         <Badge variant="outline" className="text-[10px] font-mono border-emerald-500/30 text-emerald-400">
                           {job.source} • Score {job.score}
                         </Badge>
+                        {job.date && (
+                          <Badge variant="outline" className="text-[10px] font-mono border-border text-secondary">
+                            {String(job.date).slice(0, 10)}
+                          </Badge>
+                        )}
                         {job.contactEmail && (
                           <Badge variant="outline" className="text-[10px] font-mono border-accent/30 text-accent">
                             {job.contactEmail}
