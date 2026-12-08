@@ -1,24 +1,32 @@
 import { NextResponse } from "next/server";
 
 const KEYWORDS = [
-  { term: "react native", weight: 10 },
-  { term: "expo", weight: 8 },
-  { term: "mobile engineer", weight: 7 },
-  { term: "mobile developer", weight: 7 },
-  { term: "android", weight: 4 },
-  { term: "ios", weight: 4 },
-  { term: "typescript", weight: 3 },
-  { term: "react", weight: 2 },
+  { term: "react native", regex: /\breact native\b/i, weight: 12 },
+  { term: "expo", regex: /\bexpo\b/i, weight: 9 },
+  { term: "mobile engineer", regex: /\bmobile engineer\b/i, weight: 8 },
+  { term: "mobile developer", regex: /\bmobile developer\b/i, weight: 8 },
+  { term: "android", regex: /\bandroid\b/i, weight: 4 },
+  { term: "ios", regex: /\bios\b/i, weight: 4 },
+  { term: "typescript", regex: /\btypescript\b/i, weight: 3 },
+  { term: "react", regex: /\breact\b/i, weight: 2 },
 ];
+
+const EXCLUDE_TITLE_REGEX =
+  /\b(director|product manager|data engineer|security engineer|sales|marketing|recruiter|designer|account executive|devops|sre)\b/i;
+
+const TITLE_BOOST_REGEX = /\b(react native|mobile|expo|android|ios|react)\b/i;
 
 const EMAIL_REGEX = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
 
 function scoreJob(title = "", description = "", tags = []) {
-  const haystack = `${title} ${tags.join(" ")} ${description}`.toLowerCase();
-  let score = 0;
+  if (EXCLUDE_TITLE_REGEX.test(title)) {
+    return { score: 0, matched: [] };
+  }
+  const haystack = `${title} ${tags.join(" ")} ${description}`;
+  let score = TITLE_BOOST_REGEX.test(title) ? 10 : 0;
   const matched = [];
-  for (const { term, weight } of KEYWORDS) {
-    if (haystack.includes(term)) {
+  for (const { term, regex, weight } of KEYWORDS) {
+    if (regex.test(haystack)) {
       score += weight;
       matched.push(term);
     }
