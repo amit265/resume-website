@@ -70,6 +70,38 @@ export default function PrepDashboard() {
   const [copiedPitch, setCopiedPitch] = useState(false);
   const [showNotifyModal, setShowNotifyModal] = useState(false);
   const [expandedQuestion, setExpandedQuestion] = useState(0);
+  const [showMailModal, setShowMailModal] = useState(false);
+  const [mailTo, setMailTo] = useState("");
+  const [mailSubject, setMailSubject] = useState("Shipped React Native Engineer (240K+ users) | Available immediately");
+  const [mailBody, setMailBody] = useState(COLD_DM_TEMPLATE.replace(/^Subject:.*\n\n/, ""));
+  const [mailSecret, setMailSecret] = useState("");
+  const [mailStatus, setMailStatus] = useState({ loading: false, error: "", success: "" });
+
+  const handleSendEmail = async (e) => {
+    e.preventDefault();
+    setMailStatus({ loading: true, error: "", success: "" });
+    try {
+      const res = await fetch("/api/send-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          to: mailTo.trim(),
+          subject: mailSubject.trim(),
+          body: mailBody,
+          secret: mailSecret,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setMailStatus({ loading: false, error: data.error || "Failed to send.", success: "" });
+      } else {
+        setMailStatus({ loading: false, error: "", success: `Sent! (ID: ${data.messageId})` });
+        setMailTo("");
+      }
+    } catch (err) {
+      setMailStatus({ loading: false, error: err?.message || "Network error.", success: "" });
+    }
+  };
 
   // Auto-detect today's date and match to curriculum
   useEffect(() => {
@@ -188,6 +220,18 @@ export default function PrepDashboard() {
               <Sparkles className="w-3.5 h-3.5" />
               Knowledge Vault (176 Topics)
             </Link>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setMailStatus({ loading: false, error: "", success: "" });
+                setShowMailModal(true);
+              }}
+              className="text-xs border-accent/40 text-accent hover:bg-accent/10"
+            >
+              <Send className="w-3.5 h-3.5 mr-1" />
+              Send Direct Mail
+            </Button>
             <Button
               variant="secondary"
               size="sm"
@@ -946,6 +990,90 @@ export default function PrepDashboard() {
                 Close
               </Button>
             </div>
+          </Card>
+        </div>
+      )}
+
+      {/* Direct Mail Composer Modal */}
+      {showMailModal && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <Card className="max-w-2xl w-full p-6 sm:p-8 bg-surface border-border shadow-2xl max-h-[90vh] overflow-y-auto">
+            <h3 className="text-xl font-bold mb-1 flex items-center gap-2">
+              <Send className="w-5 h-5 text-accent" /> Direct Mail Composer
+            </h3>
+            <p className="text-secondary text-xs mb-5">
+              Sends via your configured SMTP (<code className="text-accent">amit@coderespite.in</code>) using <code className="text-accent">/api/send-email</code>.
+            </p>
+            <form onSubmit={handleSendEmail} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-mono text-secondary mb-1">To (Recruiter / Founder Email)</label>
+                  <input
+                    type="email"
+                    required
+                    value={mailTo}
+                    onChange={(e) => setMailTo(e.target.value)}
+                    placeholder="founder@company.com"
+                    className="w-full px-3 py-2 rounded-lg bg-background border border-border text-sm text-primary focus:outline-none focus:border-accent"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-mono text-secondary mb-1">Passcode (EMAIL_SECRET)</label>
+                  <input
+                    type="password"
+                    required
+                    value={mailSecret}
+                    onChange={(e) => setMailSecret(e.target.value)}
+                    placeholder="Your secret passcode"
+                    className="w-full px-3 py-2 rounded-lg bg-background border border-border text-sm text-primary focus:outline-none focus:border-accent"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-mono text-secondary mb-1">Subject</label>
+                <input
+                  type="text"
+                  required
+                  value={mailSubject}
+                  onChange={(e) => setMailSubject(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg bg-background border border-border text-sm text-primary focus:outline-none focus:border-accent"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-mono text-secondary mb-1">Body</label>
+                <textarea
+                  rows={10}
+                  required
+                  value={mailBody}
+                  onChange={(e) => setMailBody(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg bg-background border border-border text-xs sm:text-sm text-primary font-mono focus:outline-none focus:border-accent"
+                />
+              </div>
+
+              {mailStatus.error && (
+                <p className="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-2">
+                  {mailStatus.error}
+                </p>
+              )}
+              {mailStatus.success && (
+                <p className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-3 py-2">
+                  {mailStatus.success}
+                </p>
+              )}
+
+              <div className="flex justify-end gap-3 pt-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setShowMailModal(false)}
+                >
+                  Close
+                </Button>
+                <Button type="submit" disabled={mailStatus.loading}>
+                  {mailStatus.loading ? "Sending..." : "Send Email"}
+                </Button>
+              </div>
+            </form>
           </Card>
         </div>
       )}
