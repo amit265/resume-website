@@ -1,0 +1,159 @@
+import { NextResponse } from "next/server";
+
+const KEYWORDS = [
+  { term: "react native", weight: 10 },
+  { term: "expo", weight: 8 },
+  { term: "mobile engineer", weight: 7 },
+  { term: "mobile developer", weight: 7 },
+  { term: "android", weight: 4 },
+  { term: "ios", weight: 4 },
+  { term: "typescript", weight: 3 },
+  { term: "react", weight: 2 },
+];
+
+const EMAIL_REGEX = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+
+function scoreJob(title = "", description = "", tags = []) {
+  const haystack = `${title} ${tags.join(" ")} ${description}`.toLowerCase();
+  let score = 0;
+  const matched = [];
+  for (const { term, weight } of KEYWORDS) {
+    if (haystack.includes(term)) {
+      score += weight;
+      matched.push(term);
+    }
+  }
+  return { score, matched };
+}
+
+function extractContactEmail(text = "") {
+  const matches = text.match(EMAIL_REGEX) || [];
+  const filtered = matches.filter(
+    (e) =>
+      !e.includes("noreply") &&
+      !e.includes("no-reply") &&
+      !e.includes("example.com") &&
+      !e.includes("sentry.io")
+  );
+  return filtered[0] || "";
+}
+
+function buildPitch(company, role) {
+  return {
+    subject: `React Native Engineer (240K+ users) for ${role} at ${company}`,
+    body: `Hi ${company} Team,\n\nI saw your opening for ${role} and wanted to reach out directly.\n\nI'm a mobile engineer who has built and shipped 5+ production React Native apps on both the Apple App Store and Google Play (Expo, New Architecture, TypeScript, Firebase). Earlier, I independently grew a native Android portfolio to 240,000+ organic users and 54M+ events.\n\nLive apps you can test:\n- Spinny (Picker Wheel): https://apps.apple.com/us/app/spinny-random-picker-wheel/id6760378786\n- AI Icebreaker: https://play.google.com/store/apps/details?id=com.mindcraftlearning.questiongames\n- Portfolio: https://amit.coderespite.in\n\nI'm available immediately and can ship production code from day one. Would you be open to a quick 15-minute chat this week?\n\nBest regards,\nAmit Kumar\n+91 8292544765 | amit@coderespite.in`,
+  };
+}
+
+export async function POST(request) {
+  try {
+    const { secret } = await request.json();
+    const expectedSecret = process.env.EMAIL_SECRET;
+    if (!expectedSecret || secret !== expectedSecret) {
+      return NextResponse.json(
+        { error: "Unauthorized: invalid or missing passcode." },
+        { status: 401 }
+      );
+    }
+
+    const [remoteOkRes, remotiveRes, arbeitnowRes] = await Promise.allSettled([
+      fetch("https://remoteok.com/api", {
+        headers: { "User-Agent": "ResumePrepScanner/1.0" },
+        next: { revalidate: 0 },
+      }),
+      fetch("https://remotive.com/api/remote-jobs?category=software-dev&limit=50", {
+        next: { revalidate: 0 },
+      }),
+      fetch("https://www.arbeitnow.com/api/job-board-api", {
+        next: { revalidate: 0 },
+      }),
+    ]);
+
+    const rawJobs = [];
+
+    if (remoteOkRes.status === "fulfilled" && remoteOkRes.value.ok) {
+      const data = await remoteOkRes.value.json();
+      if (Array.isArray(data)) {
+        for (const j of data.slice(1, 60)) {
+          rawJobs.push({
+            id: `rok-${j.id}`,
+            title: j.position || "",
+            company: j.company || "Company",
+            url: j.url || "",
+            description: j.description || "",
+            tags: Array.isArray(j.tags) ? j.tags : [],
+            source: "RemoteOK",
+            date: j.date || "",
+          });
+        }
+      }
+    }
+
+    if (remotiveRes.status === "fulfilled" && remotiveRes.value.ok) {
+      const data = await remotiveRes.value.json();
+      for (const j of data?.jobs || []) {
+        rawJobs.push({
+          id: `rem-${j.id}`,
+          title: j.title || "",
+          company: j.company_name || "Company",
+          url: j.url || "",
+          description: j.description || "",
+          tags: Array.isArray(j.tags) ? j.tags : [],
+          source: "Remotive",
+          date: j.publication_date || "",
+        });
+      }
+    }
+
+    if (arbeitnowRes.status === "fulfilled" && arbeitnowRes.value.ok) {
+      const data = await arbeitnowRes.value.json();
+      for (const j of (data?.data || []).slice(0, 50)) {
+        rawJobs.push({
+          id: `arb-${j.slug}`,
+          title: j.title || "",
+          company: j.company_name || "Company",
+          url: j.url || "",
+          description: j.description || "",
+          tags: Array.isArray(j.tags) ? j.tags : [],
+          source: "Arbeitnow",
+          date: j.created_at ? new Date(j.created_at * 1000).toISOString() : "",
+        });
+      }
+    }
+
+    const scored = rawJobs
+      .map((job) => {
+        const { score, matched } = scoreJob(job.title, job.description, job.tags);
+        const contactEmail = extractContactEmail(job.description);
+        const pitch = buildPitch(job.company, job.title);
+        return {
+          id: job.id,
+          title: job.title,
+          company: job.company,
+          url: job.url,
+          source: job.source,
+          date: job.date,
+          score,
+          matchedKeywords: matched,
+          contactEmail,
+          pitch,
+        };
+      })
+      .filter((j) => j.score >= 4)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 20);
+
+    return NextResponse.json({
+      ok: true,
+      scannedCount: rawJobs.length,
+      matchedCount: scored.length,
+      jobs: scored,
+    });
+  } catch (err) {
+    console.error("scan-jobs error:", err);
+    return NextResponse.json(
+      { error: err?.message || "Failed to scan jobs." },
+      { status: 500 }
+    );
+  }
+}

@@ -76,6 +76,42 @@ export default function PrepDashboard() {
   const [mailBody, setMailBody] = useState(COLD_DM_TEMPLATE.replace(/^Subject:.*\n\n/, ""));
   const [mailSecret, setMailSecret] = useState("");
   const [mailStatus, setMailStatus] = useState({ loading: false, error: "", success: "" });
+  const [showScannerModal, setShowScannerModal] = useState(false);
+  const [scanResults, setScanResults] = useState([]);
+  const [scanLoading, setScanLoading] = useState(false);
+  const [scanError, setScanError] = useState("");
+
+  const handleScanJobs = async (e) => {
+    if (e) e.preventDefault();
+    setScanLoading(true);
+    setScanError("");
+    try {
+      const res = await fetch("/api/scan-jobs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ secret: mailSecret }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setScanError(data.error || "Failed to scan jobs.");
+      } else {
+        setScanResults(data.jobs || []);
+      }
+    } catch (err) {
+      setScanError(err?.message || "Network error.");
+    } finally {
+      setScanLoading(false);
+    }
+  };
+
+  const openMailForJob = (job) => {
+    setMailTo(job.contactEmail || "");
+    setMailSubject(job.pitch?.subject || "");
+    setMailBody(job.pitch?.body || "");
+    setMailStatus({ loading: false, error: "", success: "" });
+    setShowScannerModal(false);
+    setShowMailModal(true);
+  };
 
   const handleSendEmail = async (e) => {
     e.preventDefault();
@@ -220,6 +256,15 @@ export default function PrepDashboard() {
               <Sparkles className="w-3.5 h-3.5" />
               Knowledge Vault (176 Topics)
             </Link>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowScannerModal(true)}
+              className="text-xs border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10"
+            >
+              <Briefcase className="w-3.5 h-3.5 mr-1" />
+              Scan Live Jobs
+            </Button>
             <Button
               variant="outline"
               size="sm"
@@ -1074,6 +1119,100 @@ export default function PrepDashboard() {
                 </Button>
               </div>
             </form>
+          </Card>
+        </div>
+      )}
+
+      {/* Live Job Scanner Modal */}
+      {showScannerModal && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <Card className="max-w-3xl w-full p-6 sm:p-8 bg-surface border-border shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between gap-4 mb-2">
+              <h3 className="text-xl font-bold flex items-center gap-2">
+                <Briefcase className="w-5 h-5 text-emerald-400" /> Live Job Scanner
+              </h3>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setShowScannerModal(false)}
+              >
+                Close
+              </Button>
+            </div>
+            <p className="text-secondary text-xs mb-5">
+              Scans RemoteOK, Remotive, and Arbeitnow for React Native, Expo, Mobile, and TypeScript roles, then drafts a tailored pitch for each match.
+            </p>
+
+            <form onSubmit={handleScanJobs} className="flex flex-col sm:flex-row gap-3 mb-6">
+              <input
+                type="password"
+                required
+                value={mailSecret}
+                onChange={(e) => setMailSecret(e.target.value)}
+                placeholder="Enter passcode (EMAIL_SECRET)"
+                className="flex-1 px-3 py-2 rounded-lg bg-background border border-border text-sm text-primary focus:outline-none focus:border-accent"
+              />
+              <Button type="submit" disabled={scanLoading}>
+                {scanLoading ? "Scanning..." : "Scan Live Jobs"}
+              </Button>
+            </form>
+
+            {scanError && (
+              <p className="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-2 mb-4">
+                {scanError}
+              </p>
+            )}
+
+            {scanResults.length > 0 && (
+              <div className="space-y-3">
+                <p className="text-xs font-mono text-secondary">
+                  Showing top {scanResults.length} matched roles:
+                </p>
+                {scanResults.map((job) => (
+                  <div
+                    key={job.id}
+                    className="p-4 rounded-xl bg-background/70 border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 mb-1">
+                        <Badge variant="outline" className="text-[10px] font-mono border-emerald-500/30 text-emerald-400">
+                          {job.source} • Score {job.score}
+                        </Badge>
+                        {job.contactEmail && (
+                          <Badge variant="outline" className="text-[10px] font-mono border-accent/30 text-accent">
+                            {job.contactEmail}
+                          </Badge>
+                        )}
+                      </div>
+                      <h4 className="text-sm font-bold text-primary truncate">{job.title}</h4>
+                      <p className="text-xs text-secondary">{job.company}</p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {job.url && (
+                        <a
+                          href={job.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs border border-border text-secondary hover:text-primary"
+                        >
+                          Apply <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => openMailForJob(job)}
+                        className="text-xs"
+                      >
+                        <Send className="w-3 h-3 mr-1" />
+                        Draft &amp; Send
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </Card>
         </div>
       )}
