@@ -38,10 +38,10 @@ function extractContactEmail(text = "") {
   const matches = text.match(EMAIL_REGEX) || [];
   const filtered = matches.filter(
     (e) =>
-      !e.includes("noreply") &&
-      !e.includes("no-reply") &&
+      !/^(noreply|no-reply|privacy|legal|security|support|abuse|dmca)@/i.test(e) &&
       !e.includes("example.com") &&
-      !e.includes("sentry.io")
+      !e.includes("sentry.io") &&
+      !/\.(png|jpg|jpeg|gif|svg)$/i.test(e)
   );
   return filtered[0] || "";
 }
@@ -64,7 +64,7 @@ export async function POST(request) {
       );
     }
 
-    const [remoteOkRes, remotiveRes, arbeitnowRes] = await Promise.allSettled([
+    const [remoteOkRes, remotiveRes, arbeitnowRes, hnSearchRes] = await Promise.allSettled([
       fetch("https://remoteok.com/api", {
         headers: { "User-Agent": "ResumePrepScanner/1.0" },
         next: { revalidate: 0 },
@@ -75,9 +75,41 @@ export async function POST(request) {
       fetch("https://www.arbeitnow.com/api/job-board-api", {
         next: { revalidate: 0 },
       }),
+      fetch("https://hn.algolia.com/api/v1/search?query=Ask%20HN%3A%20Who%20is%20hiring&tags=ask_hn&hitsPerPage=1", {
+        next: { revalidate: 0 },
+      }),
     ]);
 
     const rawJobs = [];
+
+    if (hnSearchRes.status === "fulfilled" && hnSearchRes.value.ok) {
+      const searchData = await hnSearchRes.value.json();
+      const latestId = searchData?.hits?.[0]?.objectID;
+      if (latestId) {
+        try {
+          const itemRes = await fetch(`https://hn.algolia.com/api/v1/items/${latestId}`, {
+            next: { revalidate: 0 },
+          });
+          if (itemRes.ok) {
+            const itemData = await itemRes.json();
+            for (const c of (itemData?.children || []).slice(0, 80)) {
+              const text = (c.text || "").replace(/<[^>]+>/g, " ");
+              const firstLine = text.split("|")[0]?.trim() || "Startup";
+              rawJobs.push({
+                id: `hn-${c.id}`,
+                title: text.slice(0, 90).trim(),
+                company: firstLine.slice(0, 40),
+                url: `https://news.ycombinator.com/item?id=${c.id}`,
+                description: text,
+                tags: [],
+                source: "HN Who's Hiring",
+                date: c.created_at || "",
+              });
+            }
+          }
+        } catch (e) {}
+      }
+    }
 
     if (remoteOkRes.status === "fulfilled" && remoteOkRes.value.ok) {
       const data = await remoteOkRes.value.json();

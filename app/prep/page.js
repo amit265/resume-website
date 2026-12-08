@@ -80,6 +80,7 @@ export default function PrepDashboard() {
   const [scanResults, setScanResults] = useState([]);
   const [scanLoading, setScanLoading] = useState(false);
   const [scanError, setScanError] = useState("");
+  const [sentJobs, setSentJobs] = useState([]);
 
   const handleScanJobs = async (e) => {
     if (e) e.preventDefault();
@@ -131,6 +132,18 @@ export default function PrepDashboard() {
       if (!res.ok) {
         setMailStatus({ loading: false, error: data.error || "Failed to send.", success: "" });
       } else {
+        const entry = {
+          to: mailTo.trim().toLowerCase(),
+          subject: mailSubject.trim(),
+          sentAt: new Date().toISOString(),
+        };
+        setSentJobs((prev) => {
+          const next = [entry, ...prev];
+          try {
+            localStorage.setItem("amit_sent_jobs", JSON.stringify(next));
+          } catch (e) {}
+          return next;
+        });
         setMailStatus({ loading: false, error: "", success: `Sent! (ID: ${data.messageId})` });
         setMailTo("");
       }
@@ -157,6 +170,9 @@ export default function PrepDashboard() {
 
       const savedNotes = localStorage.getItem("amit_prep_notes");
       if (savedNotes) setNotes(JSON.parse(savedNotes));
+
+      const savedSent = localStorage.getItem("amit_sent_jobs");
+      if (savedSent) setSentJobs(JSON.parse(savedSent));
     } catch (e) {
       console.error("Failed to load prep state", e);
     }
