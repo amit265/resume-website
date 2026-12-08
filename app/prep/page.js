@@ -167,9 +167,9 @@ export default function PrepDashboard() {
               </Badge>
               <Badge variant="outline" className="bg-surface border-border font-mono text-secondary">
                 <Calendar className="w-3.5 h-3.5 mr-1 inline" />
-                Starts Tomorrow: Mon, Nov 30, 2026
+                Starts Today: Tue, Dec 8, 2026
               </Badge>
-              <span className="text-secondary text-sm">Target Offer by: Dec 29, 2026</span>
+              <span className="text-secondary text-sm">Target Offer by: Jan 6, 2027</span>
             </div>
             <h1 className="text-3xl md:text-5xl font-bold tracking-tight">
               Mission Control <span className="text-accent">Prep Dashboard</span>
