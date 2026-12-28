@@ -34,6 +34,7 @@ import { Card } from "../../components/ui/card";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { PREP_CURRICULUM, PREP_START_DATE } from "../../lib/prep-data";
+import { ContentCreatorCourse } from "../../components/content-creator-course";
 
 const COLD_DM_TEMPLATE = `Subject: Shipped React Native Engineer (240K+ users) | Available immediately
 
@@ -1029,6 +1030,9 @@ export default function PrepDashboard() {
           </Link>
         </div>
       </div>
+
+      {/* Voice & On-Camera Content Creation Course (Self-Paced, Introvert-Friendly) */}
+      <ContentCreatorCourse />
 
       {/* Desktop Notification Helper Modal */}
       {showNotifyModal && (
