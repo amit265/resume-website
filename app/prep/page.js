@@ -888,7 +888,7 @@ export default function PrepDashboard() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {/* AI Masterclass */}
           <Link
             href="/prep/reading/ai"
@@ -913,6 +913,34 @@ export default function PrepDashboard() {
             </div>
             <div className="pt-4 border-t border-border/50 flex items-center justify-between text-xs font-bold text-accent group-hover:translate-x-1 transition-transform">
               <span>Read AI Handbook</span>
+              <ArrowRight className="w-4 h-4" />
+            </div>
+          </Link>
+
+          {/* AI Engineering 15-Topic Playbook */}
+          <Link
+            href="/prep/reading/ai-engineering"
+            className="group p-6 rounded-2xl bg-surface border border-border hover:border-accent/50 hover:shadow-xl transition-all duration-300 flex flex-col justify-between"
+          >
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-accent/10 border border-accent/20 text-accent flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
+                <Sparkles className="w-6 h-6" />
+              </div>
+              <div className="flex items-center gap-2 mb-2">
+                <Badge variant="outline" className="text-[10px] uppercase font-mono tracking-wider border-accent/30 text-accent">
+                  AI Engineering
+                </Badge>
+                <span className="text-[10px] font-mono text-secondary">15 Deep Dives</span>
+              </div>
+              <h3 className="text-lg font-bold text-primary group-hover:text-accent transition-colors mb-2">
+                AI Engineering Playbook: Explained Simply
+              </h3>
+              <p className="text-xs text-secondary leading-relaxed mb-4">
+                RAG, MCP, Vector DBs, AI Agents, Memory, A2A, LLMs, Evals, Fine-Tuning, Context Engineering, Multi-Agents &amp; Scaling to 1M users — with analogies and code examples.
+              </p>
+            </div>
+            <div className="pt-4 border-t border-border/50 flex items-center justify-between text-xs font-bold text-accent group-hover:translate-x-1 transition-transform">
+              <span>Open 15-Topic Playbook</span>
               <ArrowRight className="w-4 h-4" />
             </div>
           </Link>
